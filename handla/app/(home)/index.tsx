@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 export default function App() {
   return (
     <View style={styles.container}>
-      <Text>Starten av Handla</Text>
+      <Text>Starten av Handla og hjemmesiden</Text>
       <StatusBar style="auto" />
     </View>
   );
