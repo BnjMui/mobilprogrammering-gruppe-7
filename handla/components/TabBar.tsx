@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import TabBarButton from "./TabBarButton";
 
-// Tabs describe themselves so the parent screen only decides the order and active key.
+// Tabs beskriver seg selv, så foreldreskjermen bare bestemmer rekkefølge og aktiv nøkkel.
 export type TabItem = {
   key: string;
   label: string;
@@ -18,7 +18,7 @@ export type TabBarProps = {
 };
 
 export default function TabBar({ activeKey, items, onSelect }: TabBarProps) {
-  // Keep the bar clear of the iPhone home indicator but never float too high on other devices.
+  // holder baren klar av iPhone hjemindikatoren, samtidig ikke flytte for høyt på andre enheter.
   const insets = useSafeAreaInsets();
   const bottomSpacing = Math.max(insets.bottom, 12);
 
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 0,
   },
-  // Track is the pill background that holds each button.
+  // Track er den ovale bakgrunnen som holder knappene.
   track: {
     flexDirection: "row",
     alignItems: "center",

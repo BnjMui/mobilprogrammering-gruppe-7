@@ -1,4 +1,7 @@
-// Shared shape for every icon so TabBar can pass size/colour without knowing implementation details.
+// Delt form for alle ikoner slik at TabBar kan sende størrelse/farge uten å kjenne implementasjonsdetaljer.
+// Dette gjør det også enkelt å bytte ikoner senere uten å endre noen forbrukere.
+import { type ComponentType } from "react";
+
 export type TabIconProps = {
   size?: number;
   color?: string;

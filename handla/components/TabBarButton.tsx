@@ -1,11 +1,11 @@
 import { type ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-// Colours follow the app palette so active tabs feel clickable and inactive ones stay neutral.
+// Farger følger appens palett (kan også byttes etterhvert) slik at aktive faner føles klikkbare og inaktive forblir nøytrale.
 const ACTIVE_COLOR = "#0a7ea4";
 const INACTIVE_COLOR = "#000000ff";
 
-// Each tab button receives everything it needs from the parent TabBar.
+// Hver knapp håndterer sin egen tilstand og utseende.
 export type TabBarButtonProps = {
   label: string;
   Icon: ComponentType<{ color?: string; size?: number }>;
@@ -14,7 +14,7 @@ export type TabBarButtonProps = {
 };
 
 export default function TabBarButton({ label, Icon, isActive, onPress }: TabBarButtonProps) {
-  // Keep icon colour in sync with the current state so the feedback feels instant.
+  // holder ikonfargen i synk med gjeldende tilstand.
   const iconColor = isActive ? ACTIVE_COLOR : INACTIVE_COLOR;
 
   return (
@@ -31,7 +31,6 @@ export default function TabBarButton({ label, Icon, isActive, onPress }: TabBarB
       <View style={styles.iconWrapper}>
         <Icon color={iconColor} size={25} />
       </View>
-      {/* Label styling mirrors the icon tint so both elements read as one control. */}
       <Text style={[styles.label, isActive ? styles.labelActive : styles.labelInactive]}>{label}</Text>
     </Pressable>
   );
