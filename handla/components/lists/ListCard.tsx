@@ -1,5 +1,5 @@
 import { Pressable, Text } from "react-native";
-import { Shoppinglist } from "../../types/types";
+import { Shoppinglist } from "../../types/typesForLists";
 
 interface ListCardProps{
     list: Shoppinglist
