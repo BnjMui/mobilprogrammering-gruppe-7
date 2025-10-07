@@ -3,7 +3,7 @@ import { Tabs } from "expo-router";
 import TabBar, { type TabItem } from "../../components/TabBar";
 import { GroupsIcon, HomeIcon, ListIcon, ProfileIcon } from "../../assets/icons";
 
-// Central place to pair each route with the label and icon shown in the bar.
+// Hoved konfigurasjon for fanene
 const TAB_CONFIG: Record<string, { label: string; Icon: TabItem["Icon"] }> = {
   index: { label: "Hjem", Icon: HomeIcon },
   shoppinglists: { label: "Lister", Icon: ListIcon },
@@ -19,7 +19,7 @@ export default function TabLayout() {
         const currentRoute = state.routes[state.index];
         const activeKey = currentRoute?.name ?? "";
 
-        // Translate Expo Router state into the structure that our custom TabBar expects.
+        // oversette Expo Router-tilstand til strukturen som vår TabBar forventer.
         const items = state.routes
           .map((route) => {
             const config = TAB_CONFIG[route.name];
