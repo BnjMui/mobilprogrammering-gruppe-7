@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 0,
   },
-  // Track er den ovale bakgrunnen som holder knappene.
+  // Track er bakgrunnen som holder knappene.
   track: {
     flexDirection: "row",
     alignItems: "center",
