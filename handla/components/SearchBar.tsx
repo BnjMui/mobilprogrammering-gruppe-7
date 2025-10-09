@@ -5,11 +5,11 @@ export default function SearchBar() {
   return (
     <View style={styles.searchBar}>
       <Pressable>
-        <Ionicons name="search-outline" />
+        <Ionicons name="search-outline" size={25} />
       </Pressable>
       <TextInput style={styles.searchBarText} placeholder="Search" />
       <Pressable>
-        <Ionicons name="barcode-outline" />
+        <Ionicons name="barcode-outline" size={25}/>
       </Pressable>
     </View>
   );
@@ -21,7 +21,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     width: "100%",
-    padding: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     backgroundColor: "lightgray",
     borderRadius: 16,
     gap: "3%",
