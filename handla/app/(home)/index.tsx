@@ -5,6 +5,7 @@ import Dashboard from "../../components/Dashboard";
 import OfferCard from "../../components/OfferCard";
 import OfferView from "../../components/OfferView";
 import HorizontalScrollComponent from "../../components/HorizontalScrollComponent";
+import { Link } from "expo-router";
 
 const dummyData = {
   offers: [
@@ -30,6 +31,8 @@ export default function App() {
   return (
     <View style={styles.container}>
       <SearchBar />
+      {/* Testlink for å utvikle komponenter */}
+      <Link href={"productListScreen"}>ProduktListScreen</Link>
       {/* 
       --------------TODO--------------
       - Lage tilbud komponent
