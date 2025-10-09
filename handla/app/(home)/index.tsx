@@ -1,9 +1,30 @@
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import SearchBar from "../../components/SearchBar";
 import Dashboard from "../../components/Dashboard";
+import OfferCard from "../../components/OfferCard";
+import OfferView from "../../components/OfferView";
+import HorizontalScrollComponent from "../../components/HorizontalScrollComponent";
 
-const dummyData = {};
+const dummyData = {
+  offers: [
+    {
+      name: "Offer 1",
+    },
+    {
+      name: "Offer 2",
+    },
+    {
+      name: "Offer 3",
+    },
+    {
+      name: "Offer 4",
+    },
+    {
+      name: "Offer 5",
+    },
+  ],
+};
 
 export default function App() {
   return (
@@ -11,25 +32,19 @@ export default function App() {
       <SearchBar />
       {/* 
       --------------TODO--------------
-      - Lage dashboard komponent
       - Lage tilbud komponent
       --------------------------------
        */}
+
       <View style={styles.mainView}>
         <Dashboard />
+        <OfferView>
+          <HorizontalScrollComponent offers={dummyData.offers} />
+          <HorizontalScrollComponent offers={dummyData.offers} />
+        </OfferView>
 
-        <View>
-          <Text>Ukens beste tilbud</Text>
-          <Text>Se alle -&gt;</Text>
-          <View>
-            <Text>Varenavn</Text>
-            <Text>Avslag: 20%</Text>
-            <Text>Pris: 132</Text>
-          </View>
-        </View>
 
-        <Text>Starten av Handla og hjemmesiden</Text>
-        <StatusBar style="auto" />
+        {/* <StatusBar style="auto" /> */}
       </View>
     </View>
   );
@@ -44,5 +59,10 @@ const styles = StyleSheet.create({
   },
   mainView: {
     marginTop: 25,
+  },
+  cardContainer: {
+    overflow: "hidden",
+    maxWidth: "100%",
+    maxHeight: 100,
   },
 });
