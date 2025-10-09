@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 
 //fremtidig: erstatt denne plassholder-skjermen med en FlatList som viser handlelister hentet fra backend.
 
-export default function ShoppingListsSceen() {
+export default function ShoppingListSceen() {
   const router = useRouter();
 
   return (

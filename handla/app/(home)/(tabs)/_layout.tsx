@@ -6,7 +6,7 @@ import {
   HomeIcon,
   ListIcon,
   ProfileIcon,
-} from "../../../assets/icons";
+} from "../../../assets/icons/tabIcons";
 
 const TAB_CONFIG: Record<string, { label: string; Icon: TabItem["Icon"] }> = {
   index: { label: "Hjem", Icon: HomeIcon },
