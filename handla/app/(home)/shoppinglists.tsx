@@ -1,9 +1,9 @@
 import { Button, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 
-//fremtidig: erstatt denne plassholder-skjermen med en FlatList som viser handlelister hentet fra backend.
+// Fremtidig: erstatt denne plassholder-siden med en FlatList som henter lister fra API.
 
-export default function ShoppingListSceen() {
+export default function ShoppingListsScreen() {
   const router = useRouter();
 
   return (
@@ -11,7 +11,7 @@ export default function ShoppingListSceen() {
       <Text style={styles.title}>Shopping list side er her!</Text>
       <Button
         title="Åpne testside"
-        onPress={() => router.push("/(home)/shoppinglists-test")}
+        onPress={() => router.push("/shoppinglists-test")}
       />
     </View>
   );
