@@ -2,7 +2,7 @@ import { type ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 // Farger følger appens palett (kan også byttes etterhvert) slik at aktive faner føles klikkbare og inaktive forblir nøytrale.
-const ACTIVE_COLOR = "#0a7ea4";
+const ACTIVE_COLOR = "#1199c6ff";
 const INACTIVE_COLOR = "#000000ff";
 
 // Hver knapp håndterer sin egen tilstand og utseende.
