@@ -8,7 +8,7 @@ import { getProducts } from "../services/API/kassalapp-api";
 export type ProductData = ProductResource;
 
 export default function ProductListScreen() {
-  const [pageNumber, setPageNumber] = useState<number>(35);
+  const [pageNumber, setPageNumber] = useState<number>(1);
   const [products, setProducts] = useState<ProductResource[]>([]);
 
   useEffect(() => {
