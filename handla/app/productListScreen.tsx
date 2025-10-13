@@ -1,61 +1,58 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
 import SearchBar from "../components/SearchBar";
 import ProductCard from "../components/ProductCard";
+import { useEffect, useState } from "react";
+import { ProductResource } from "../types/openAPI-types/kassalapp.types";
+import { getProducts } from "../services/API/kassalapp-api";
 
-export type ProductData = {
-        imgSource?: string;
-    title: string;
-    brand: string;
-    prices?: {
-        storeName: string;
-        price: number;
-    }[];
-}
-
-const productDummyData: ProductData[] = [
-    {
-        title: "Vaniljekrem",
-        brand: "Piano AS",
-        prices: [
-            {
-                storeName: "Meny",
-                price: 50
-            },
-            {
-                storeName: "Rema 1000",
-                price: 35
-            }
-        ]
-    },
-    {
-        title: "Brød",
-        brand: "Bakern",
-        prices: [
-            {
-                storeName: "Coop extra",
-                price: 40
-            }
-        ]
-    },
-    {
-        title: "Pølser",
-        brand: "Gilde",
-        prices: []
-    }
-]
+export type ProductData = ProductResource;
 
 export default function ProductListScreen() {
-    return (
-        <View style={styles.container}>
-            <SearchBar />
-            <Text style={styles.header}>Produkter</Text>
-            <View style={styles.productList}>
-                {productDummyData?.map((product, index) => (
-                    <ProductCard key={index} title={product.title} brand={product.brand} prices={product.prices || []}/>
-                ))}
-            </View>
-        </View>
-    );
+  const [pageNumber, setPageNumber] = useState<number>(35);
+  const [products, setProducts] = useState<ProductResource[]>([]);
+
+  useEffect(() => {
+    const getData = async () => {
+      const fetchProducts = await getProducts(pageNumber);
+
+      setProducts(await fetchProducts);
+    };
+    getData();
+  }, []);
+
+  return (
+    <View style={styles.container}>
+      <SearchBar />
+      <Text style={styles.header}>Produkter</Text>
+      {/* TODO
+                - Bytte ut View med scrollView eller Flatlist
+                - Implementere API fra Kassal.app
+                - Implementere paginering
+            */}
+      <ScrollView contentContainerStyle={styles.productList}>
+        {products?.length > 0 ? (
+          products?.map((product, index) => (
+            <ProductCard
+              key={index}
+              image={product.image}
+              name={product.name}
+              brand={product.brand}
+              current_price={product.current_price}
+            />
+          ))
+        ) : (
+          <Text>Feil ved lasting av produkter</Text>
+        )}
+        {products.length > 0 && (
+          <View>
+            <Button title="Forrige" />
+            <Text>1</Text>
+            <Button title="Neste" />
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -68,13 +65,12 @@ const styles = StyleSheet.create({
   header: {
     fontSize: 25,
     fontWeight: "bold",
-    alignSelf: "flex-start"
+    alignSelf: "flex-start",
   },
   productList: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    gap: 15
-
-  }
-})
+    gap: 15,
+  },
+});
