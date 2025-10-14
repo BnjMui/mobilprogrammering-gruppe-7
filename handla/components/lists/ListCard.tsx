@@ -3,12 +3,12 @@ import { Shoppinglist } from "../../types/typesForLists";
 
 interface ListCardProps{
     list: Shoppinglist
-    onPress: ()=> void
+
 }
 
-const ListCard: React.FC<ListCardProps> = ({list, onPress}) => {
+const ListCard: React.FC<ListCardProps> = ({list}) => {
     return(
-        <Pressable onPress={onPress}>
+        <Pressable>
             <Text>{list.name}</Text>
             <Text>{list.products.length} produkter</Text>
         </Pressable>
