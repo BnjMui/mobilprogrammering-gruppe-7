@@ -26,9 +26,7 @@ const data: Shoppinglist[] = [
 ];
 
 export default function ListsScreen() {
-    const router = useRouter();
     const [lists, setLists] = useState<Shoppinglist[]>(data);
-    const navigation = useNavigation<any>();
 
     return (
         <View>
