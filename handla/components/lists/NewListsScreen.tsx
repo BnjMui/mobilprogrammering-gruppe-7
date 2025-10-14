@@ -12,7 +12,7 @@ export default function NewListScreen() {
     if (!title.trim()) return;
     const newList: Shoppinglist = {
       id: Date.now().toString(),
-      name,
+      name:title,
       products: [],
     };
     navigation.goBack();
