@@ -1,10 +1,10 @@
-import { SafeAreaView } from "react-native-safe-area-context";
 import CreateShoppingList from "../components/lists/CreateShoppingList";
+import { View } from "react-native";
 
 export default function createShoppingListScreen() {
     return (
-        <SafeAreaView>
+        <View>
             <CreateShoppingList setShoppinglists={() => {}} />
-        </SafeAreaView>
+        </View>
     )
 }

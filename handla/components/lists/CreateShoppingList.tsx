@@ -27,6 +27,7 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
     title: "",
     amount: "",
   });
+  const [showProductFields, setShowProductFields] = useState<boolean>(false);
 
   const handleChange = (field: keyof PlaceholderProductType, value: string)=> {
     setCurrentProduct((prev) => ({
@@ -36,6 +37,11 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
     )
   }
 
+  // TODO
+  // Legge til funksjonalitet for å "velge" et produkt i listen å redigere/slette, ikke lagt inn knapp for dette på produktene per nå.
+  // Heller ikke lagt inn logikk for å vise produkter som blit lagt til i listen per nå.
+
+  // TODO
   const onAddProduct = () => {}
 
   const onDeleteProduct = () => {}
@@ -47,21 +53,26 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
   const onSubmit = () => {}
 
   return (
-    <SafeAreaView>
+    <View>
       <Text>Tittel</Text>
       <TextInput placeholder='Handleliste 1... etc.' value={shoppingListTitle} onChangeText={setShoppingListTitle}/>
 
-      <Button title='Legg til nytt produkt'/>
+      <Button title='Legg til nytt produkt' onPress={() => setShowProductFields(true)} />
 
+      {showProductFields ?
+      (
+      <View>
       <Text>Produktnavn</Text>
       <TextInput placeholder='Produkt... eks Fiskekaker....' value={currentProduct?.title} onChangeText={(value) => handleChange("title", value)}/>
 
       <Text>Antall</Text>
-      <TextInput keyboardType='numeric' value={currentProduct.amount} onChangeText={(value) => handleChange("amount", value)}/>
-        <Button title='Fullfør' onPress={onAddProduct}/>
-        <Button title='Avbryt' />
+      <TextInput placeholder='1' keyboardType='numeric' value={currentProduct.amount} onChangeText={(value) => handleChange("amount", value)}/>
 
-    </SafeAreaView>
+        <Button title='Fullfør' onPress={onAddProduct}/>
+        <Button title='Avbryt' onPress={() => setShowProductFields(false)}/>
+      </View>
+      ) : null}
+    </View>
   );
 }
 
