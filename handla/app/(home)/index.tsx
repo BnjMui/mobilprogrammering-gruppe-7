@@ -1,11 +1,51 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from "expo-status-bar";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import SearchBar from "../../components/SearchBar";
+import Dashboard from "../../components/Dashboard";
+import OfferCard from "../../components/OfferCard";
+import OfferView from "../../components/OfferView";
+import HorizontalScrollComponent from "../../components/HorizontalScrollComponent";
+
+const dummyData = {
+  offers: [
+    {
+      name: "Offer 1",
+    },
+    {
+      name: "Offer 2",
+    },
+    {
+      name: "Offer 3",
+    },
+    {
+      name: "Offer 4",
+    },
+    {
+      name: "Offer 5",
+    },
+  ],
+};
 
 export default function App() {
   return (
     <View style={styles.container}>
-      <Text>Starten av Handla og hjemmesiden</Text>
-      <StatusBar style="auto" />
+      <SearchBar />
+      {/* 
+      --------------TODO--------------
+      - Lage tilbud komponent
+      --------------------------------
+       */}
+
+      <View style={styles.mainView}>
+        <Dashboard />
+        <OfferView>
+          <HorizontalScrollComponent offers={dummyData.offers} />
+          <HorizontalScrollComponent offers={dummyData.offers} />
+        </OfferView>
+
+
+        {/* <StatusBar style="auto" /> */}
+      </View>
     </View>
   );
 }
@@ -13,8 +53,16 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#fff",
+    alignItems: "center",
+    padding: 20,
+  },
+  mainView: {
+    marginTop: 25,
+  },
+  cardContainer: {
+    overflow: "hidden",
+    maxWidth: "100%",
+    maxHeight: 100,
   },
 });
