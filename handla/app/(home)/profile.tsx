@@ -1,31 +1,50 @@
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
+import { Image } from "expo-image";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Min profil</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>Min profil</Text>
 
-      <View style={styles.profileInfo}>
-        <Image
-          source={{ uri: "https://via.placeholder.com/100" }}
-          style={styles.avatar}
-        />
-        <Text style={styles.username}>Brukernavn</Text>
-      </View>
+        <View style={styles.profileInfo}>
+          <Image
+            source={require("../../assets/Profilbilde.jpeg")}
+            style={styles.avatar}
+          />
+          <Text style={styles.username}>Ole Nordmann</Text>
+        </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Innstillinger</Text>
-        <TouchableOpacity style={styles.button}>
-          <Text>Rediger profil</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.button}>
-          <Text>Varsler</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.button}>
-          <Text>Logg ut</Text>
-        </TouchableOpacity>
+        <View style={styles.section}>
+        
+          <View style={styles.moneyOverview}>
+            <View style={styles.moneyBox}>
+              <Text style={styles.moneyLabel}>Penger brukt</Text>
+              <Text style={styles.moneyValue}>25 400 kr</Text>
+            </View>
+            <View style={styles.moneyBox}>
+              <Text style={styles.moneyLabel}>Penger spart</Text>
+              <Text style={styles.moneyValue}>3 300 kr</Text>
+              
+            </View>
+          </View>
+          <Text style={styles.sectionTitle}>Innstillinger</Text>
+          <TouchableOpacity style={styles.button}>
+            <Text>Endre Brukernavn</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.button}>
+            <Text>Endre Email</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.button}>
+            <Text>Endre Passord</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
+      <TouchableOpacity style={styles.logoutButton}>
+        <Text style={styles.logoutText}>Logg ut</Text>
+      </TouchableOpacity>
+    </SafeAreaView>
   );
 }
 
@@ -68,5 +87,35 @@ const styles = StyleSheet.create({
     borderColor: "#ccc",
     borderRadius: 10,
     marginBottom: 10,
+  },
+  moneyOverview: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  moneyBox: {
+    flex: 1,
+    alignItems: "center",
+  },
+  moneyLabel: {
+    fontSize: 16,
+    color: "#555",
+  },
+  moneyValue: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333",
+  },
+  logoutButton: {
+    backgroundColor: "#ea5750ff",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 70,
+  },
+  logoutText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
   },
 });
