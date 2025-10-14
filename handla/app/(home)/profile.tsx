@@ -1,7 +1,121 @@
-import { Text } from "react-native";
+import { Image } from "expo-image";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
-    return (
-        <Text>Profile screen is here!</Text>
-    )
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>Min profil</Text>
+
+        <View style={styles.profileInfo}>
+          <Image
+            source={require("../../assets/Profilbilde.jpeg")}
+            style={styles.avatar}
+          />
+          <Text style={styles.username}>Ole Nordmann</Text>
+        </View>
+
+        <View style={styles.section}>
+        
+          <View style={styles.moneyOverview}>
+            <View style={styles.moneyBox}>
+              <Text style={styles.moneyLabel}>Penger brukt</Text>
+              <Text style={styles.moneyValue}>25 400 kr</Text>
+            </View>
+            <View style={styles.moneyBox}>
+              <Text style={styles.moneyLabel}>Penger spart</Text>
+              <Text style={styles.moneyValue}>3 300 kr</Text>
+              
+            </View>
+          </View>
+          <Text style={styles.sectionTitle}>Innstillinger</Text>
+          <TouchableOpacity style={styles.button}>
+            <Text>Endre Brukernavn</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.button}>
+            <Text>Endre Email</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.button}>
+            <Text>Endre Passord</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      <TouchableOpacity style={styles.logoutButton}>
+        <Text style={styles.logoutText}>Logg ut</Text>
+      </TouchableOpacity>
+    </SafeAreaView>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fff",
+    padding: 20,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "bold",
+    marginBottom: 20,
+  },
+  profileInfo: {
+    alignItems: "center",
+    marginBottom: 30,
+  },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 10,
+  },
+  username: {
+    fontSize: 20,
+    fontWeight: "600",
+  },
+  section: {
+    marginTop: 10,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 10,
+  },
+  button: {
+    padding: 15,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    marginBottom: 10,
+  },
+  moneyOverview: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  moneyBox: {
+    flex: 1,
+    alignItems: "center",
+  },
+  moneyLabel: {
+    fontSize: 16,
+    color: "#555",
+  },
+  moneyValue: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333",
+  },
+  logoutButton: {
+    backgroundColor: "#ea5750ff",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 70,
+  },
+  logoutText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+});
