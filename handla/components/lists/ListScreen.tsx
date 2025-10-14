@@ -3,10 +3,9 @@ import { View, FlatList, Button, Text } from 'react-native';
 import { Product } from "../../types/typesForLists";
 import { useRouter } from 'expo-router';
 import ProductItem from './ProductItem';
-import { RouteProp } from '@react-navigation/native';
 
 export default function ListScreen() {
-  const route = useRouter<RouteProp<{ params: { listId: string } }, 'params'>>();
+  const route = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
 
   const toggleProduct = (id: string) => {
