@@ -25,9 +25,10 @@ export default function ProductListScreen() {
       <SearchBar />
       <Text style={styles.header}>Produkter</Text>
       {/* TODO
-                - Bytte ut View med scrollView eller Flatlist
-                - Implementere API fra Kassal.app
                 - Implementere paginering
+                - Implementere søk
+                - Implementere sortering
+                - Implementere filter? 
             */}
       <ScrollView contentContainerStyle={styles.productList}>
         {products?.length > 0 ? (
