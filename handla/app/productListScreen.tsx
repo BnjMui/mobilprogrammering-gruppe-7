@@ -43,7 +43,7 @@ export default function ProductListScreen() {
         ) : (
           <Text>Feil ved lasting av produkter</Text>
         )}
-        {products.length > 0 && (
+        {products?.length > 0 && (
           <View>
             <Button title="Forrige" />
             <Text>1</Text>
