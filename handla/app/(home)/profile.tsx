@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link } from "expo-router";
 
 export default function ProfileScreen() {
   return (
@@ -39,6 +40,12 @@ export default function ProfileScreen() {
           <TouchableOpacity style={styles.button}>
             <Text>Endre Passord</Text>
           </TouchableOpacity>
+
+          <Link href="/(auth)/login" asChild>
+            <TouchableOpacity style={styles.authButton}>
+              <Text style={styles.authButtonText}>Gå til auth-sidene (midlertidig)</Text>
+            </TouchableOpacity>
+          </Link>
         </View>
       </View>
       <TouchableOpacity style={styles.logoutButton}>
@@ -117,5 +124,18 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "bold",
+  },
+  authButton: {
+    padding: 15,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#50a0eaff",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  authButtonText: {
+    color: "#50a0eaff",
+    fontSize: 16,
+    fontWeight: "600",
   },
 });
