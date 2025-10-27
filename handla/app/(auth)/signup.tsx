@@ -8,8 +8,8 @@ import AuthButton from "../../components/auth/AuthButton";
 
 export default function SignupScreen() {
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -17,8 +17,13 @@ export default function SignupScreen() {
 
   const validateInputs = () => {
     const trimmedEmail = email.trim();
+    const trimmedUsername = username.trim();
     const trimmedPassword = password.trim();
-    const trimmedConfirm = confirmPassword.trim();
+
+    if (!trimmedUsername) {
+      setError("Skriv inn et brukernavn.");
+      return false;
+    }
 
     if (!trimmedEmail.includes("@") || !trimmedEmail.includes(".")) {
       setError("Skriv inn en gyldig e-postadresse.");
@@ -27,11 +32,6 @@ export default function SignupScreen() {
 
     if (trimmedPassword.length < 6) {
       setError("Passordet må være minst 6 tegn.");
-      return false;
-    }
-
-    if (trimmedPassword !== trimmedConfirm) {
-      setError("Passordene må være like.");
       return false;
     }
 
@@ -66,6 +66,15 @@ export default function SignupScreen() {
     >
       <View style={styles.form}>
         <AuthTextInput
+          label="Brukernavn"
+          placeholder="Brukernavn"
+          autoCapitalize="none"
+          value={username}
+          onChangeText={setUsername}
+          editable={!isLoading}
+        />
+
+        <AuthTextInput
           label="E-post"
           autoCapitalize="none"
           keyboardType="email-address"
@@ -81,15 +90,6 @@ export default function SignupScreen() {
           placeholder="Passord"
           value={password}
           onChangeText={setPassword}
-          editable={!isLoading}
-        />
-
-        <AuthTextInput
-          label="Bekreft passord"
-          secureTextEntry
-          placeholder="Gjenta passord"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
           editable={!isLoading}
         />
 
