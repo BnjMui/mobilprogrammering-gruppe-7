@@ -2,8 +2,11 @@ import { Image } from "expo-image";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
+import { useProfileData } from "../../hooks/useProfileData";
 
 export default function ProfileScreen() {
+  const username = useProfileData();
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={{ flex: 1 }}>
@@ -14,7 +17,7 @@ export default function ProfileScreen() {
             source={require("../../assets/Profilbilde.jpeg")}
             style={styles.avatar}
           />
-          <Text style={styles.username}>Ole Nordmann</Text>
+          <Text style={styles.username}>{username}</Text>
         </View>
 
         <View style={styles.section}>

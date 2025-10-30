@@ -5,6 +5,7 @@ import { Link, useRouter } from "expo-router";
 import AuthScreen from "../../components/auth/AuthScreen";
 import AuthTextInput from "../../components/auth/AuthTextInput";
 import AuthButton from "../../components/auth/AuthButton";
+import { supabase } from "../../services/auth/supabaseClient";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -39,12 +40,26 @@ export default function LoginScreen() {
 
     setIsLoading(true);
     try {
-      // vi erstatter med ekte innlogging senere (Supabase)
+      const trimmedEmail = email.trim();
+      const trimmedPassword = password.trim();
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password: trimmedPassword,
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+
       router.back();
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Teknologi er vanskelig, prøv igjen senere.";
-      setError(message);
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Teknologi er vanskelig, prøv igjen senere.");
+      }
     } finally {
       setIsLoading(false);
     }

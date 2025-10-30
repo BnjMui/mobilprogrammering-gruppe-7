@@ -5,6 +5,7 @@ import { Link, useRouter } from "expo-router";
 import AuthScreen from "../../components/auth/AuthScreen";
 import AuthTextInput from "../../components/auth/AuthTextInput";
 import AuthButton from "../../components/auth/AuthButton";
+import { supabase } from "../../services/auth/supabaseClient";
 
 export default function SignupScreen() {
   const [email, setEmail] = useState("");
@@ -46,14 +47,44 @@ export default function SignupScreen() {
 
     setIsLoading(true);
     try {
-      // vi erstatter med ekte registrering senere (Supabase)
+      const trimmedEmail = email.trim();
+      const trimmedPassword = password.trim();
+      const trimmedUsername = username.trim();
+
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password: trimmedPassword,
+      });
+
+      if (signUpError) {
+        setError(signUpError.message);
+        return;
+      }
+
+      const userId = data.user?.id;
+
+      if (!userId) {
+        setError("Fant ikke brukeren etter registrering.");
+        return;
+      }
+
+      const { error: profileError } = await supabase.from("profiles").insert({
+        id: userId,
+        username: trimmedUsername,
+      });
+
+      if (profileError) {
+        setError(profileError.message);
+        return;
+      }
+
       router.replace("/(auth)/login");
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Kunne ikke opprette konto. Prøv igjen.";
-      setError(message);
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Kunne ikke opprette konto. Prøv igjen.");
+      }
     } finally {
       setIsLoading(false);
     }
