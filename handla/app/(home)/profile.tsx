@@ -3,9 +3,17 @@ import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { useProfileData } from "../../hooks/useProfileData";
+import { useRouter } from "expo-router";
+import { supabase } from "../../services/auth/supabaseClient";
 
 export default function ProfileScreen() {
   const username = useProfileData();
+  const router = useRouter();
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.replace("/(auth)/login");
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -51,7 +59,7 @@ export default function ProfileScreen() {
           </Link>
         </View>
       </View>
-      <TouchableOpacity style={styles.logoutButton}>
+      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Text style={styles.logoutText}>Logg ut</Text>
       </TouchableOpacity>
     </SafeAreaView>
