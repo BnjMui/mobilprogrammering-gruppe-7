@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View, } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type Group = {
   id: string;
@@ -8,11 +9,44 @@ type Group = {
   createdAt: number;
 };
 
+const STORAGE_KEY = "handla.groups";
+
 // Hukommelsen til komponenten
 export default function GroupsScreen() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  // Redigering
+  const [showEdit, setShowEdit] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+
+  // Laster fra lagring ved oppstart
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed: Group[] = JSON.parse(raw);
+          if (Array.isArray(parsed)) setGroups(parsed);
+        }
+      } catch (e) {
+        console.warn("Kunne ikke laste grupper:", e);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  // Lagre når grupper endres
+  useEffect(() => {
+    if (loading) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(groups)).catch((e) =>
+      console.warn("Kunne ikke lagre grupper:", e)
+    );
+  }, [groups, loading]);
 
   //Sortering av gruppene
   const sorted = useMemo(
@@ -46,10 +80,51 @@ export default function GroupsScreen() {
     ]);
   };
 
+  // Åpne redigering
+  const openEdit = (group: Group) => {
+    setEditingId(group.id);
+    setEditName(group.name);
+    setShowEdit(true);
+  };
 
-  // Vising av gruppene (UI)
+  // Lagre nytt navn
+  const saveRename = () => {
+    const name = editName.trim();
+    if (!name || !editingId) return;
+    setGroups((prev) => prev.map((g) => (g.id === editingId ? { ...g, name } : g)));
+    setShowEdit(false);
+    setEditingId(null);
+    setEditName("");
+  };
+
+  // Slett fra redigeringsmodal
+  const deleteFromEdit = () => {
+    if (!editingId) return;
+    const g = groups.find((x) => x.id === editingId);
+    if (!g) return;
+    Alert.alert(
+      "Slett gruppe",
+      `Er du sikker på at du vil slette «${g.name}»? Dette kan ikke angres.`,
+      [
+        { text: "Avbryt", style: "cancel" },
+        {
+          text: "Slett",
+          style: "destructive",
+          onPress: () => {
+            setGroups((prev) => prev.filter((x) => x.id !== editingId));
+            setShowEdit(false);
+            setEditingId(null);
+            setEditName("");
+          },
+        },
+      ]
+    );
+  };
+
+
+// Vising av gruppene (UI)
 const renderItem = ({ item }: { item: Group }) => (
-  <View style={styles.card}>
+  <TouchableOpacity activeOpacity={0.8} onPress={() => openEdit(item)} style={styles.card}>
     <Text style={styles.cardTitle}>{item.name}</Text>
 
     <View style={styles.cardActions}>
@@ -60,8 +135,9 @@ const renderItem = ({ item }: { item: Group }) => (
         <Text style={styles.deleteBtnText}>🗑️ Slett</Text>
       </TouchableOpacity>
     </View>
-  </View>
+  </TouchableOpacity>
 );
+
 
 // Oppbygging/popup for opprettelse av ny gruppe
 
@@ -69,12 +145,20 @@ const renderItem = ({ item }: { item: Group }) => (
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Grupper</Text>
 
-      <FlatList
-        data={sorted}
-        keyExtractor={(g) => g.id}
-        renderItem={renderItem}
-        ListEmptyComponent={<Text style={styles.emptyText}>Ingen grupper enda</Text>}
-    />
+      
+      {loading ? (
+        <Text style={styles.emptyText}>Laster…</Text>
+      ) : (
+        <FlatList
+          data={sorted}
+          keyExtractor={(g) => g.id}
+          renderItem={renderItem}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>Ingen grupper enda</Text>
+          }
+          contentContainerStyle={{ paddingBottom: 16 }}
+        />
+      )}
 
     <TouchableOpacity
       style={styles.createButton}
@@ -106,6 +190,35 @@ const renderItem = ({ item }: { item: Group }) => (
         </View>
       </View>
     </Modal>
+
+          <Modal visible={showEdit} transparent animationType="slide" onRequestClose={() => setShowEdit(false)}>
+        <View style={styles.modalWrap}>
+          <View style={styles.modalCard}>
+            <Text style={{ fontSize: 18, fontWeight: "700", marginBottom: 12 }}>Rediger gruppe</Text>
+
+            <TextInput
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="Gruppenavn"
+              style={styles.input}
+              returnKeyType="done"
+              onSubmitEditing={saveRename}
+            />
+
+            <TouchableOpacity onPress={saveRename} style={styles.primaryBtn}>
+              <Text style={{ fontWeight: "700" }}>Lagre navn</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={deleteFromEdit} style={[styles.secondaryBtn, { borderColor: "#ffd9d9" }]}>
+              <Text style={{ color: "#b00020", fontWeight: "700" }}>Slett gruppe</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => setShowEdit(false)} style={[styles.secondaryBtn, { marginTop: 8 }]}>
+              <Text>Avbryt</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
