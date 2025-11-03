@@ -53,7 +53,7 @@ export default function LoginScreen() {
         return;
       }
 
-      router.back();
+      router.replace("/(home)");
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
@@ -67,7 +67,7 @@ export default function LoginScreen() {
 
   const handleContinue = async () => {
     setError("");
-    router.back();
+    router.push("/(home)");
   };
 
   return (
