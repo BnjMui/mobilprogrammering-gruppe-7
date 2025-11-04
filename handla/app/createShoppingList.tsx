@@ -1,10 +1,17 @@
+import { StyleSheet, View } from "react-native";
 import CreateShoppingList from "../components/lists/CreateShoppingList";
-import { View } from "react-native";
 
 export default function createShoppingListScreen() {
     return (
-        <View>
+        <View style={styles.container}>
             <CreateShoppingList setShoppinglists={() => {}} />
         </View>
-    )
+    );
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: "#fff",
+    },
+});
