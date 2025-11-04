@@ -4,7 +4,7 @@ import CreateShoppingList from "../components/lists/CreateShoppingList";
 export default function createShoppingListScreen() {
     return (
         <View style={styles.container}>
-            <CreateShoppingList setShoppinglists={() => {}} />
+            <CreateShoppingList />
         </View>
     );
 }
