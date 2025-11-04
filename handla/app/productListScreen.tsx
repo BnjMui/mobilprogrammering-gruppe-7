@@ -11,7 +11,6 @@ export default function ProductListScreen() {
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [products, setProducts] = useState<ProductResource[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
 
   useEffect(() => {
@@ -20,7 +19,7 @@ export default function ProductListScreen() {
         const fetched = await getProducts(pageNumber);
         setProducts(fetched);
       } catch (e) {
-        console.error("Failed to fetch products", e);
+        console.error("Klarte ikke hente produktene", e);
         setProducts([]);
       }
     };
