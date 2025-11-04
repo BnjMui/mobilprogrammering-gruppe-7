@@ -1,4 +1,4 @@
-import { Button, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import ListsScreen from "../../components/lists/ListsScreen";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -7,8 +7,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function ShoppingListsScreen() {
 
   return (
-    <SafeAreaView>
-      <ListsScreen />
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.title}>Handlelister</Text>
+
+      <View style={styles.content}>
+        <ListsScreen />
+      </View>
     </SafeAreaView>
   );
 }
@@ -16,12 +20,15 @@ export default function ShoppingListsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
+    backgroundColor: "#fff",
+    padding: 16,
+  },
+  content: {
+    flex: 1,
   },
   title: {
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 28,
+    fontWeight: "800",
+    marginBottom: 16,
   },
 });

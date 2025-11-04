@@ -19,7 +19,14 @@ export default function RootLayout() {
           title: "Produkter",
         }}
       />
-      <Stack.Screen name="createShoppingList" options={{ headerBackTitle: "Tilbake", headerTitle: "Ny handleliste"}} />
+      <Stack.Screen
+        name="shoppinglist-detail"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="createShoppingList"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }
