@@ -1,7 +1,9 @@
-import { useState, useMemo, useEffect } from "react";
-import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View, } from "react-native";
+import { useState, useEffect } from "react";
+import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import { useSupabaseUser } from "../../hooks/useSupabaseUser";
+import { supabase } from "../../services/auth/supabaseClient";
 
 type Group = {
   id: string;
@@ -9,63 +11,74 @@ type Group = {
   createdAt: number;
 };
 
-const STORAGE_KEY = "handla.groups";
-
 // Hukommelsen til komponenten
 export default function GroupsScreen() {
+  const userId = useSupabaseUser();
   const [groups, setGroups] = useState<Group[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [loading, setLoading] = useState(true);
+  const [errorText, setErrorText] = useState("");
 
   // Redigering
   const [showEdit, setShowEdit] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
-  // Laster fra lagring ved oppstart
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed: Group[] = JSON.parse(raw);
-          if (Array.isArray(parsed)) setGroups(parsed);
-        }
-      } catch (e) {
-        console.warn("Kunne ikke laste grupper:", e);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+  async function loadGroups() {
+    if (!userId) {
+      return;
+    }
 
-  // Lagre når grupper endres
-  useEffect(() => {
-    if (loading) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(groups)).catch((e) =>
-      console.warn("Kunne ikke lagre grupper:", e)
-    );
-  }, [groups, loading]);
+    setLoading(true);
+    setErrorText("");
 
-  //Sortering av gruppene
-  const sorted = useMemo(
-    () => [...groups].sort((a, b) => b.createdAt - a.createdAt),
-    [groups]
-  );
+    const { data, error } = await supabase
+      .from("groups")
+      .select("id, name, created_at")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setErrorText(error.message);
+      setGroups([]);
+      setLoading(false);
+      return;
+    }
+
+    const mapped =
+      data?.map((g) => ({
+        id: g.id,
+        name: g.name,
+        createdAt: g.created_at ? new Date(g.created_at).getTime() : Date.now(),
+      })) ?? [];
+
+    setGroups(mapped);
+    setLoading(false);
+  }
+
+  // Laster fra Supabase ved oppstart
+  useEffect(() => {
+    loadGroups();
+  }, [userId]);
 
   // Opprettelse av gruppe
-  const createGroup = () => {
+  const createGroup = async () => {
     const name = newName.trim();
-    if (!name) return;
-    const newGroup: Group = {
-      id: Math.random().toString(36).slice(2),
-      name,
-      createdAt: Date.now(),
-    };
-    setGroups((prev) => [newGroup, ...prev]);
+    if (!name || !userId) return;
+
+    const { error } = await supabase
+      .from("groups")
+      .insert({ name, owner_id: userId });
+
+    if (error) {
+      setErrorText(error.message);
+      return;
+    }
+
     setNewName("");
     setShowCreate(false);
+    await loadGroups();
   };
 
 // Sletting av gruppe
@@ -75,7 +88,22 @@ export default function GroupsScreen() {
       {
         text: "Slett",
         style: "destructive",
-        onPress: () => setGroups((prev) => prev.filter((g) => g.id !== id)),
+        onPress: async () => {
+          if (!userId) return;
+
+          const { error } = await supabase
+            .from("groups")
+            .delete()
+            .eq("id", id)
+            .eq("owner_id", userId);
+
+          if (error) {
+            setErrorText(error.message);
+            return;
+          }
+
+          await loadGroups();
+        },
       },
     ]);
   };
@@ -88,13 +116,25 @@ export default function GroupsScreen() {
   };
 
   // Lagre nytt navn
-  const saveRename = () => {
+  const saveRename = async () => {
     const name = editName.trim();
-    if (!name || !editingId) return;
-    setGroups((prev) => prev.map((g) => (g.id === editingId ? { ...g, name } : g)));
+    if (!name || !editingId || !userId) return;
+
+    const { error } = await supabase
+      .from("groups")
+      .update({ name })
+      .eq("id", editingId)
+      .eq("owner_id", userId);
+
+    if (error) {
+      setErrorText(error.message);
+      return;
+    }
+
     setShowEdit(false);
     setEditingId(null);
     setEditName("");
+    await loadGroups();
   };
 
   // Slett fra redigeringsmodal
@@ -110,11 +150,24 @@ export default function GroupsScreen() {
         {
           text: "Slett",
           style: "destructive",
-          onPress: () => {
-            setGroups((prev) => prev.filter((x) => x.id !== editingId));
+          onPress: async () => {
+            if (!editingId || !userId) return;
+
+            const { error } = await supabase
+              .from("groups")
+              .delete()
+              .eq("id", editingId)
+              .eq("owner_id", userId);
+
+            if (error) {
+              setErrorText(error.message);
+              return;
+            }
+
             setShowEdit(false);
             setEditingId(null);
             setEditName("");
+            await loadGroups();
           },
         },
       ]
@@ -146,11 +199,13 @@ const renderItem = ({ item }: { item: Group }) => (
       <Text style={styles.title}>Grupper</Text>
 
       
+      {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
+
       {loading ? (
         <Text style={styles.emptyText}>Laster…</Text>
       ) : (
         <FlatList
-          data={sorted}
+          data={groups}
           keyExtractor={(g) => g.id}
           renderItem={renderItem}
           ListEmptyComponent={
@@ -227,6 +282,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff", padding: 16 },
   title: { fontSize: 28, fontWeight: "800", marginBottom: 16 },
   emptyText: { textAlign: "center", color: "#666" },
+  error: { textAlign: "center", color: "#b00020", marginBottom: 12 },
 
   card: {
     borderWidth: 1,
