@@ -1,14 +1,5 @@
-import React, { useState } from "react";
-import {
-  Alert,
-  Keyboard,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  ScrollView,
-} from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -18,6 +9,9 @@ import {
   loadShoppingLists,
   saveShoppingLists,
 } from "./storage";
+import SearchBar from "./SearchBar";
+import { ProductResource } from "../../types/openAPI-types/kassalapp.types";
+import { getProducts } from "../../services/API/kassalapp-api";
 
 type CreateNewShoppingListProps = {
   setShoppinglists: () => void;
@@ -41,6 +35,9 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
     title: "",
     amount: "",
   });
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
+  const [productSuggestions, setProductSuggestions] = useState<ProductResource[]>([]);
   const [showProductFields, setShowProductFields] = useState<boolean>(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
@@ -59,6 +56,38 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
     });
     setEditingProductId(null);
   };
+
+  // Load a small set of products (first page) to use as suggestions for the SearchBar
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const fetched = await getProducts(1);
+        if (mounted) setProductSuggestions(fetched || []);
+      } catch (e) {
+        console.warn("Could not load product suggestions", e);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // debounce the search input so we don't filter on every keystroke
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim().toLowerCase()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  const filteredSuggestions = useMemo(() => {
+    if (!debouncedSearch) return [];
+    return productSuggestions.filter((p) => {
+      const name = (p.name || "").toLowerCase();
+      const brand = (p.brand || "").toLowerCase();
+      return name.includes(debouncedSearch) || brand.includes(debouncedSearch);
+    });
+  }, [productSuggestions, debouncedSearch]);
 
   const onAddProduct = () => {
     const title = currentProduct.title.trim();
@@ -244,13 +273,25 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
           </Text>
 
           <Text style={styles.label}>Produktnavn</Text>
-          <TextInput
-            placeholder="Fiskekaker"
-            value={currentProduct?.title}
-            onChangeText={(value) => handleChange("title", value)}
-            style={styles.input}
-          />
-
+          <SearchBar value={searchTerm} onChangeText={setSearchTerm} placeholder="Søk produkter" />
+          {filteredSuggestions.length > 0 && (
+            <View style={styles.input}>
+              {filteredSuggestions.slice(0, 6).map((s) => (
+                <TouchableOpacity
+                  key={s.id}
+                  style={styles.input}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    handleChange("title", s.name || "");
+                    setSearchTerm(s.name || "");
+                    setShowProductFields(true);
+                  }}
+                >
+                  <Text style={styles.suggestionText}>{s.name}{s.brand ? ` — ${s.brand}` : ""}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
           <Text style={styles.label}>Antall</Text>
           <TextInput
             placeholder="1"
@@ -428,5 +469,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#1a1a1a",
     marginLeft: 4,
+  },
+  suggestionList: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#e5e5e5",
+    borderRadius: 8,
+    maxHeight: 180,
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  suggestionItem: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  suggestionText: {
+    color: "#111",
   },
 });

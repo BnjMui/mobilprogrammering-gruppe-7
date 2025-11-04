@@ -1,7 +1,7 @@
 import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
-import SearchBar from "../components/SearchBar";
+import SearchBar from "../components/lists/SearchBar";
 import ProductCard from "../components/ProductCard";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ProductResource } from "../types/openAPI-types/kassalapp.types";
 import { getProducts } from "../services/API/kassalapp-api";
 
@@ -10,29 +10,44 @@ export type ProductData = ProductResource;
 export default function ProductListScreen() {
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [products, setProducts] = useState<ProductResource[]>([]);
+  const [searchTerm, setSearchTerm] = useState<string>("");
+
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
 
   useEffect(() => {
     const getData = async () => {
-      const fetchProducts = await getProducts(pageNumber);
-
-      setProducts(await fetchProducts);
+      try {
+        const fetched = await getProducts(pageNumber);
+        setProducts(fetched);
+      } catch (e) {
+        console.error("Failed to fetch products", e);
+        setProducts([]);
+      }
     };
     getData();
-  }, []);
+  }, [pageNumber]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim().toLowerCase()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  const filteredProducts = useMemo(() => {
+    if (!debouncedSearch) return products;
+    return products.filter((p) => {
+      const name = (p.name || "").toLowerCase();
+      const brand = (p.brand || "").toLowerCase();
+      return name.includes(debouncedSearch) || brand.includes(debouncedSearch);
+    });
+  }, [products, debouncedSearch]);
 
   return (
     <View style={styles.container}>
-      <SearchBar />
+  <SearchBar value={searchTerm} onChangeText={setSearchTerm} placeholder="Søk produkter" />
       <Text style={styles.header}>Produkter</Text>
-      {/* TODO
-                - Implementere paginering
-                - Implementere søk
-                - Implementere sortering
-                - Implementere filter? 
-            */}
       <ScrollView contentContainerStyle={styles.productList}>
-        {products?.length > 0 ? (
-          products?.map((product, index) => (
+        {filteredProducts?.length > 0 ? (
+          filteredProducts.map((product, index) => (
             <ProductCard
               key={index}
               image={product.image}
@@ -42,9 +57,9 @@ export default function ProductListScreen() {
             />
           ))
         ) : (
-          <Text>Feil ved lasting av produkter</Text>
+          <Text>Feil ved lasting av produkter eller ingen treff</Text>
         )}
-        {products?.length > 0 && (
+        {filteredProducts?.length > 0 && (
           <View>
             <Button title="Forrige" />
             <Text>1</Text>

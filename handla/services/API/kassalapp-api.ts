@@ -9,8 +9,8 @@ const api_key = process.env.EXPO_PUBLIC_KASSALAPP_KEY;
 export const getProducts = async (
   pageNumber: number = 1
 ): Promise<ProductResource[]> => {
-  try {
-    console.log(api_key);
+  try { //Denne lar vi være her i utvikling for å vise i konsoll hvor ofte vi henter fra api-et med tanke på grenser
+    console.log("henter fra Kassalappen-api");
     const response = await fetch(`${url}?page=${pageNumber}`, {
       headers: {
         Authorization: `Bearer ${api_key}`,

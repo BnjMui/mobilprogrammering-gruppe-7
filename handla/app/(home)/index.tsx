@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import SearchBar from "../../components/SearchBar";
+import SearchBar from "../../components/lists/SearchBar";
 import Dashboard from "../../components/Dashboard";
 import OfferCard from "../../components/OfferCard";
 import OfferView from "../../components/OfferView";
