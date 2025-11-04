@@ -1,14 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Keyboard,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -63,7 +54,6 @@ export default function CreateShoppingList() {
     setEditingProductId(null);
   };
 
-  // Load a small set of products (first page) to use as suggestions for the SearchBar
   useEffect(() => {
     let mounted = true;
     const load = async () => {
@@ -80,7 +70,6 @@ export default function CreateShoppingList() {
     };
   }, []);
 
-  // debounce the search input so we don't filter on every keystroke
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchTerm.trim().toLowerCase()), 300);
     return () => clearTimeout(t);
