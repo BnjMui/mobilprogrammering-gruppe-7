@@ -1,36 +1,39 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View, ScrollView} from "react-native";
+import {
+  Alert,
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Shoppinglist } from "../../types/typesForLists";
-import {
-  generateId,
-  loadShoppingLists,
-  saveShoppingLists,
-} from "./storage";
-import SearchBar from "./SearchBar";
 import { ProductResource } from "../../types/openAPI-types/kassalapp.types";
 import { getProducts } from "../../services/API/kassalapp-api";
-
-type CreateNewShoppingListProps = {
-  setShoppinglists: () => void;
-}
+import SearchBar from "./SearchBar";
+import { useSupabaseUser } from "../../hooks/useSupabaseUser";
+import { supabase } from "../../services/auth/supabaseClient";
 
 type PlaceholderProductType = {
   title: string;
   amount: string;
-}
+};
 
 type ProductDraft = PlaceholderProductType & { id: string };
 
-export default function CreateShoppingList(props: CreateNewShoppingListProps) {
-  const { setShoppinglists: _setShoppinglists } = props;
+export default function CreateShoppingList() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const userId = useSupabaseUser();
 
   const [shoppingListTitle, setShoppingListTitle] = useState("");
-  const [shoppingListProducts, setShoppingListProducts] = useState<ProductDraft[]>([]);
+  const [shoppingListProducts, setShoppingListProducts] = useState<
+    ProductDraft[]
+  >([]);
   const [currentProduct, setCurrentProduct] = useState<PlaceholderProductType>({
     title: "",
     amount: "",
@@ -38,16 +41,19 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [productSuggestions, setProductSuggestions] = useState<ProductResource[]>([]);
-  const [showProductFields, setShowProductFields] = useState<boolean>(false);
+  const [showProductFields, setShowProductFields] =
+    useState<boolean>(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
-  const handleChange = (field: keyof PlaceholderProductType, value: string)=> {
+  const handleChange = (
+    field: keyof PlaceholderProductType,
+    value: string
+  ) => {
     setCurrentProduct((prev) => ({
       ...prev,
       [field]: value,
-    })
-    )
-  }
+    }));
+  };
 
   const clearProductFields = () => {
     setCurrentProduct({
@@ -160,27 +166,25 @@ export default function CreateShoppingList(props: CreateNewShoppingListProps) {
       return;
     }
 
-    const products = shoppingListProducts.map((product) => ({
-      id: generateId("product"),
-      name: product.title.trim(),
-      quantity: Number(product.amount),
-      onList: true,
-    }));
-
-    const newList: Shoppinglist & { createdAt: number } = {
-      id: generateId("list"),
-      name: title,
-      products,
-      createdAt: Date.now(),
-    };
+    if (!userId) {
+      Alert.alert("Ingen bruker", "Du må være innlogget.");
+      return;
+    }
 
     try {
-      const existing = await loadShoppingLists();
-      const next = [newList, ...existing];
-      await saveShoppingLists(next);
+      const { error } = await supabase.from("shopping_lists").insert({
+        name: title,
+        owner_id: userId,
+        group_id: null,
+      });
+
+      if (error) {
+        throw error;
+      }
+
       router.back();
     } catch (error) {
-      console.warn("Kunne ikke lagre handlelisten:", error);
+      console.warn("Kunne ikke lagre handleliste:", error);
       Alert.alert(
         "Lagring mislyktes",
         "Noe gikk galt under lagring av handlelisten. Prøv igjen."

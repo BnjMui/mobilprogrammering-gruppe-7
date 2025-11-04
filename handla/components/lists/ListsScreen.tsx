@@ -1,4 +1,3 @@
-import { useFocusEffect, useRouter } from "expo-router";
 import {
   Alert,
   FlatList,
@@ -10,21 +9,27 @@ import {
   View,
 } from "react-native";
 import { useCallback, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import ListCard from "./ListCard";
-import {
-  loadShoppingLists,
-  saveShoppingLists,
-  StoredShoppingList,
-} from "./storage";
+import { Shoppinglist } from "../../types/typesForLists";
+import { useSupabaseUser } from "../../hooks/useSupabaseUser";
+import { supabase } from "../../services/auth/supabaseClient";
 
-const sortLists = (lists: StoredShoppingList[]) =>
+type RemoteShoppingList = Shoppinglist & {
+  createdAt: number;
+  groupId: string | null;
+};
+
+const sortLists = (lists: RemoteShoppingList[]) =>
   [...lists].sort(
     (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)
   );
 
 export default function ListsScreen() {
-  const [lists, setLists] = useState<StoredShoppingList[]>([]);
+  const userId = useSupabaseUser();
+  const [lists, setLists] = useState<RemoteShoppingList[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorText, setErrorText] = useState("");
 
   const [showEdit, setShowEdit] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -34,16 +39,47 @@ export default function ListsScreen() {
 
   const loadLists = useCallback(async () => {
     setLoading(true);
-    try {
-      const sanitized = await loadShoppingLists();
-      setLists(sanitized);
-    } catch (error) {
-      console.warn("Kunne ikke laste handlelister:", error);
+    setErrorText("");
+
+    if (!userId) {
       setLists([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("shopping_lists")
+        .select("id, name, group_id, created_at")
+        .eq("owner_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setErrorText(error.message);
+        setLists([]);
+        return;
+      }
+
+      const mapped =
+        data?.map((item) => ({
+          id: item.id,
+          name: item.name ?? "Uten navn",
+          products: [],
+          groupId: item.group_id ?? null,
+          createdAt: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+        })) ?? [];
+
+      setLists(mapped);
+    } catch (error) {
+      console.warn("Kunne ikke hente handlelister:", error);
+      setLists([]);
+      setErrorText("Kunne ikke hente handlelister.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -53,21 +89,8 @@ export default function ListsScreen() {
     }, [loadLists])
   );
 
-  const updateLists = useCallback(
-    (updater: (prev: StoredShoppingList[]) => StoredShoppingList[]) => {
-      setLists((prev) => {
-        const next = updater(prev);
-        saveShoppingLists(next).catch((error) =>
-          console.warn("Kunne ikke lagre handlelister:", error)
-        );
-        return next;
-      });
-    },
-    []
-  );
-
   const deleteList = useCallback(
-    (list: StoredShoppingList) => {
+    (list: RemoteShoppingList) => {
       Alert.alert(
         "Slett handleliste",
         `Er du sikker på at du vil slette «${list.name}»? Dette kan ikke angres.`,
@@ -76,19 +99,31 @@ export default function ListsScreen() {
           {
             text: "Slett",
             style: "destructive",
-            onPress: () =>
-              updateLists((prev) =>
-                prev.filter((item) => item.id !== list.id)
-              ),
+            onPress: async () => {
+              if (!userId) return;
+
+              const { error } = await supabase
+                .from("shopping_lists")
+                .delete()
+                .eq("id", list.id)
+                .eq("owner_id", userId);
+
+              if (error) {
+                setErrorText(error.message);
+                return;
+              }
+
+              await loadLists();
+            },
           },
         ]
       );
     },
-    [updateLists]
+    [loadLists, userId]
   );
 
   const openEdit = useCallback(
-    (list: StoredShoppingList) => {
+    (list: RemoteShoppingList) => {
       setEditingId(list.id);
       setEditName(list.name);
       setShowEdit(true);
@@ -102,19 +137,25 @@ export default function ListsScreen() {
     setEditName("");
   };
 
-  const saveRename = () => {
+  const saveRename = async () => {
     const name = editName.trim();
-    if (!editingId || !name) {
+    if (!editingId || !name || !userId) {
       return;
     }
 
-    updateLists((prev) =>
-      prev.map((list) =>
-        list.id === editingId ? { ...list, name } : list
-      )
-    );
+    const { error } = await supabase
+      .from("shopping_lists")
+      .update({ name })
+      .eq("id", editingId)
+      .eq("owner_id", userId);
+
+    if (error) {
+      setErrorText(error.message);
+      return;
+    }
 
     closeEdit();
+    await loadLists();
   };
 
   const deleteFromEdit = () => {
@@ -133,11 +174,22 @@ export default function ListsScreen() {
         {
           text: "Slett",
           style: "destructive",
-          onPress: () => {
-            updateLists((prev) =>
-              prev.filter((list) => list.id !== editingId)
-            );
+          onPress: async () => {
+            if (!userId) return;
+
+            const { error } = await supabase
+              .from("shopping_lists")
+              .delete()
+              .eq("id", editingId)
+              .eq("owner_id", userId);
+
+            if (error) {
+              setErrorText(error.message);
+              return;
+            }
+
             closeEdit();
+            await loadLists();
           },
         },
       ]
