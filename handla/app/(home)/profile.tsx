@@ -29,7 +29,6 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-        
           <View style={styles.moneyOverview}>
             <View style={styles.moneyBox}>
               <Text style={styles.moneyLabel}>Penger brukt</Text>
