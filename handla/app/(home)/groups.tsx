@@ -1,5 +1,14 @@
 import { useState, useEffect } from "react";
-import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useSupabaseUser } from "../../hooks/useSupabaseUser";
@@ -24,6 +33,8 @@ export default function GroupsScreen() {
   const [showEdit, setShowEdit] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [inviteInput, setInviteInput] = useState("");
+  const [inviteMessage, setInviteMessage] = useState("");
 
   async function loadGroups() {
     if (!userId) {
@@ -113,6 +124,8 @@ export default function GroupsScreen() {
     setEditingId(group.id);
     setEditName(group.name);
     setShowEdit(true);
+    setInviteInput("");
+    setInviteMessage("");
   };
 
   // Lagre nytt navn
@@ -172,6 +185,50 @@ export default function GroupsScreen() {
         },
       ]
     );
+  };
+
+  const inviteMember = async () => {
+    const target = inviteInput.trim();
+    if (!target || !editingId) {
+      setInviteMessage("Skriv inn brukernavn.");
+      return;
+    }
+
+    try {
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", target)
+        .maybeSingle();
+
+      if (profileError || !profile) {
+        setInviteMessage("Fant ikke bruker med det navnet.");
+        return;
+      }
+
+      if (profile.id === userId) {
+        setInviteMessage("Du er allerede eieren av gruppen.");
+        return;
+      }
+
+      const { error: insertError } = await supabase
+        .from("group_members")
+        .insert({
+          group_id: editingId,
+          user_id: profile.id,
+        });
+
+      if (insertError) {
+        setInviteMessage(insertError.message);
+        return;
+      }
+
+      setInviteInput("");
+      setInviteMessage("Medlem invitert!");
+    } catch (error) {
+      console.warn("Kunne ikke invitere medlem:", error);
+      setInviteMessage("Noe gikk galt. Prøv igjen.");
+    }
   };
 
 
@@ -271,6 +328,23 @@ const renderItem = ({ item }: { item: Group }) => (
             <TouchableOpacity onPress={() => setShowEdit(false)} style={[styles.secondaryBtn, { marginTop: 8 }]}>
               <Text>Avbryt</Text>
             </TouchableOpacity>
+
+            <View style={styles.inviteSection}>
+              <Text style={styles.inviteTitle}>Inviter medlem</Text>
+              <TextInput
+                value={inviteInput}
+                onChangeText={setInviteInput}
+                placeholder="Brukernavn fra profilen"
+                style={styles.input}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={inviteMember} style={styles.primaryBtn}>
+                <Text style={{ fontWeight: "700" }}>Send invitasjon</Text>
+              </TouchableOpacity>
+              {inviteMessage ? (
+                <Text style={styles.inviteMessage}>{inviteMessage}</Text>
+              ) : null}
+            </View>
           </View>
         </View>
       </Modal>
@@ -344,5 +418,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 10,
     alignItems: "center",
+  },
+  inviteSection: {
+    marginTop: 16,
+  },
+  inviteTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 8,
+  },
+  inviteMessage: {
+    marginTop: 6,
+    textAlign: "center",
+    color: "#555",
   },
 });

@@ -61,10 +61,7 @@ export default function ListsScreen() {
           createdAt: item.created_at
             ? new Date(item.created_at).getTime()
             : Date.now(),
-          productCount:
-            item.shopping_list_items?.[0]?.count ??
-            item.shopping_list_items?.count ??
-            0,
+          productCount: item.shopping_list_items?.[0]?.count ?? 0,
         })) ?? [];
 
       setLists(mapped);
