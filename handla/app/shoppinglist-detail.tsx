@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useSupabaseUser } from "../hooks/useSupabaseUser";
 import { supabase } from "../services/auth/supabaseClient";
+import { addRecentListVisit } from "../services/storage/recentLists";
 
 export default function ShoppingListDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,7 +46,9 @@ export default function ShoppingListDetailScreen() {
       setErrorText(error.message);
       setListName("");
     } else if (data) {
-      setListName(data.name ?? "Uten navn");
+      const name = data.name ?? "Uten navn";
+      setListName(name);
+      await addRecentListVisit({ id, name });
     } else {
       setListName("");
       setErrorText("Fant ikke handlelisten.");

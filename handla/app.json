@@ -13,7 +13,11 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "ios",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -29,6 +33,12 @@
     "plugins": [
       "expo-router"
     ],
-    "scheme": "handla"
+    "scheme": "handla",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e1b6e032-b004-48a5-bd59-39ac2e65a705"
+      }
+    }
   }
 }

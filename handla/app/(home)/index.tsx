@@ -1,71 +1,39 @@
-import { StatusBar } from "expo-status-bar";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import SearchBar from "../../components/lists/SearchBar";
+import { useRouter } from "expo-router";
+import RecentLists from "../../components/lists/RecentLists";
 import Dashboard from "../../components/Dashboard";
-import OfferCard from "../../components/OfferCard";
-import OfferView from "../../components/OfferView";
-import HorizontalScrollComponent from "../../components/HorizontalScrollComponent";
-import { Link } from "expo-router";
-
-const dummyData = {
-  offers: [
-    {
-      name: "Offer 1",
-    },
-    {
-      name: "Offer 2",
-    },
-    {
-      name: "Offer 3",
-    },
-    {
-      name: "Offer 4",
-    },
-    {
-      name: "Offer 5",
-    },
-  ],
-};
+import VarerPaTilbud from "../../components/VarerPaTilbud";
 
 export default function App() {
+  const router = useRouter();
   return (
-    <View style={styles.container}>
-      <SearchBar />
-      {/* Testlink for å utvikle komponenter */}
-      <Link href={"productListScreen"}>ProduktListScreen</Link>
-      {/* 
-      --------------TODO--------------
-      - Lage tilbud komponent
-      --------------------------------
-       */}
-
-      <View style={styles.mainView}>
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
         <Dashboard />
-        <OfferView>
-          <HorizontalScrollComponent offers={dummyData.offers} />
-          <HorizontalScrollComponent offers={dummyData.offers} />
-        </OfferView>
-
-
-        {/* <StatusBar style="auto" /> */}
-      </View>
+        <RecentLists />
+        <SearchBar
+          placeholder="Søk etter produkter"
+          onPress={() => router.push("productListScreen")}
+        />
+        <VarerPaTilbud />
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     backgroundColor: "#fff",
+  },
+  container: {
     alignItems: "center",
     padding: 20,
-  },
-  mainView: {
-    marginTop: 25,
-  },
-  cardContainer: {
-    overflow: "hidden",
-    maxWidth: "100%",
-    maxHeight: 100,
+    paddingTop: 50,
+    paddingBottom: 100,
   },
 });

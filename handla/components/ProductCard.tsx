@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   productCardContainer: {
     padding: 10,
     borderRadius: 16,
-    backgroundColor: "lightgray",
+    backgroundColor: "#ececec",
     width: "47%",
   },
   imageContainer: {
