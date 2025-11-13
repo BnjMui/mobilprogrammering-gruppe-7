@@ -58,7 +58,7 @@ export default function RecentLists() {
       <View style={styles.list}>
         {showPlaceholder ? (
           <View style={[styles.card, styles.placeholderCard]}>
-            <Text style={styles.meta}>Du har ingen handelister</Text>
+            <Text style={styles.meta}>Ingen nylig opprettede handlelister</Text>
           </View>
         ) : recentList ? (
           <TouchableOpacity
