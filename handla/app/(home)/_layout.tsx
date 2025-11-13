@@ -1,12 +1,6 @@
 import { Tabs } from "expo-router";
-
 import TabBar, { type TabItem } from "../../components/TabBar";
-import {
-  GroupsIcon,
-  HomeIcon,
-  ListIcon,
-  ProfileIcon,
-} from "../../assets/icons/tabIcons";
+import { GroupsIcon, HomeIcon, ListIcon, ProfileIcon } from "../../assets/icons/tabIcons";
 
 const TAB_CONFIG: Record<string, { label: string; Icon: TabItem["Icon"] }> = {
   index: { label: "Hjem", Icon: HomeIcon },

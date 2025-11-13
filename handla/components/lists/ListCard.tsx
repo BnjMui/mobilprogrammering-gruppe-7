@@ -1,11 +1,4 @@
-import {
-  GestureResponderEvent,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { GestureResponderEvent, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Shoppinglist } from "../../types/typesForLists";
 
 interface ListCardProps {
