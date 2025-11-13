@@ -9,6 +9,7 @@ import { supabase } from "../../services/auth/supabaseClient";
 type RemoteShoppingList = Shoppinglist & {
   createdAt: number;
   groupId: string | null;
+  productCount: number;
 };
 
 const sortLists = (lists: RemoteShoppingList[]) =>
@@ -39,11 +40,11 @@ export default function ListsScreen() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from("shopping_lists")
-        .select("id, name, group_id, created_at")
-        .eq("owner_id", userId)
-        .order("created_at", { ascending: false });
+    const { data, error } = await supabase
+      .from("shopping_lists")
+      .select("id, name, group_id, created_at, shopping_list_items(count)")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false });
 
       if (error) {
         setErrorText(error.message);
@@ -60,6 +61,10 @@ export default function ListsScreen() {
           createdAt: item.created_at
             ? new Date(item.created_at).getTime()
             : Date.now(),
+          productCount:
+            item.shopping_list_items?.[0]?.count ??
+            item.shopping_list_items?.count ??
+            0,
         })) ?? [];
 
       setLists(mapped);
@@ -195,12 +200,13 @@ export default function ListsScreen() {
         style={styles.list}
         data={sortedLists}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ListCard
-            list={item}
-            onPress={() =>
-              router.push({
-                pathname: "/shoppinglist-detail",
+          renderItem={({ item }) => (
+            <ListCard
+              list={item}
+              productCount={item.productCount}
+              onPress={() =>
+                router.push({
+                  pathname: "/shoppinglist-detail",
                 params: { id: item.id },
               })
             }

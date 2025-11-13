@@ -1,11 +1,27 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View,} from "react-native";
-import { useCallback, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  Alert,
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCallback, useState } from "react";
 
 import { useSupabaseUser } from "../hooks/useSupabaseUser";
 import { supabase } from "../services/auth/supabaseClient";
+
+type Item = {
+  id: string;
+  name: string;
+  quantity: number;
+  onList: boolean;
+};
 
 export default function ShoppingListDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -14,12 +30,16 @@ export default function ShoppingListDetailScreen() {
   const userId = useSupabaseUser();
 
   const [listName, setListName] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState("");
 
-  const loadList = useCallback(async () => {
+  const [productName, setProductName] = useState("");
+  const [productQuantity, setProductQuantity] = useState("1");
+  const [saving, setSaving] = useState(false);
+
+  const refreshList = useCallback(async () => {
     if (!id || !userId) {
-      setListName("");
       setLoading(false);
       return;
     }
@@ -27,21 +47,43 @@ export default function ShoppingListDetailScreen() {
     setLoading(true);
     setErrorText("");
 
-    const { data, error } = await supabase
+    const { data: listData, error: listError } = await supabase
       .from("shopping_lists")
       .select("name")
       .eq("id", id)
       .eq("owner_id", userId)
       .maybeSingle();
 
-    if (error) {
-      setErrorText(error.message);
+    if (listError || !listData) {
+      setErrorText(
+        listError?.message ?? "Fant ikke handlelisten. Den kan være slettet."
+      );
       setListName("");
-    } else if (data) {
-      setListName(data.name ?? "Uten navn");
+      setItems([]);
+      setLoading(false);
+      return;
+    }
+
+    setListName(listData.name ?? "Uten navn");
+
+    const { data: itemsData, error: itemsError } = await supabase
+      .from("shopping_list_items")
+      .select("id, name, quantity, on_list")
+      .eq("shopping_list_id", id)
+      .order("created_at", { ascending: true });
+
+    if (itemsError) {
+      setErrorText(itemsError.message);
+      setItems([]);
     } else {
-      setListName("");
-      setErrorText("Fant ikke handlelisten.");
+      const mapped =
+        itemsData?.map((entry) => ({
+          id: entry.id,
+          name: entry.name ?? "Uten navn",
+          quantity: Number(entry.quantity ?? 1),
+          onList: entry.on_list ?? true,
+        })) ?? [];
+      setItems(mapped);
     }
 
     setLoading(false);
@@ -49,17 +91,97 @@ export default function ShoppingListDetailScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      loadList().catch((err) =>
+      refreshList().catch((err) =>
         console.warn("Kunne ikke hente handleliste:", err)
       );
-    }, [loadList])
+    }, [refreshList])
   );
 
-  const deleteList = () => {
-    if (!id || !userId) {
+  if (!id) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.centerText}>Handleliste-ID mangler.</Text>
+        <TouchableOpacity style={styles.centerBtn} onPress={() => router.back()}>
+          <Text style={styles.centerBtnText}>Tilbake</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  async function addProduct() {
+    if (!userId || !productName.trim() || !productQuantity.trim()) {
+      Alert.alert("Mangler data", "Skriv inn navn og antall.");
       return;
     }
 
+    const qty = Number(productQuantity.trim());
+    if (Number.isNaN(qty) || qty <= 0) {
+      Alert.alert("Ugyldig antall", "Antall må være et positivt tall.");
+      return;
+    }
+
+    setSaving(true);
+    const { error } = await supabase.from("shopping_list_items").insert({
+      shopping_list_id: id,
+      name: productName.trim(),
+      quantity: qty,
+      on_list: true,
+    });
+    setSaving(false);
+
+    if (error) {
+      Alert.alert("Kunne ikke lagre produkt", error.message);
+      return;
+    }
+
+    setProductName("");
+    setProductQuantity("1");
+    Keyboard.dismiss();
+    refreshList();
+  }
+
+  async function toggleProduct(item: Item) {
+    if (!userId) return;
+    const { error } = await supabase
+      .from("shopping_list_items")
+      .update({ on_list: !item.onList })
+      .eq("id", item.id);
+
+    if (error) {
+      Alert.alert("Kunne ikke oppdatere produkt", error.message);
+      return;
+    }
+
+    refreshList();
+  }
+
+  async function removeProduct(item: Item) {
+    if (!userId) return;
+    const { error } = await supabase
+      .from("shopping_list_items")
+      .delete()
+      .eq("id", item.id);
+
+    if (error) {
+      Alert.alert("Kunne ikke fjerne produkt", error.message);
+      return;
+    }
+
+    refreshList();
+  }
+
+  function confirmRemoveProduct(item: Item) {
+    Alert.alert(
+      "Fjern vare",
+      `Vil du fjerne «${item.name}» fra listen?`,
+      [
+        { text: "Avbryt", style: "cancel" },
+        { text: "Fjern", style: "destructive", onPress: () => removeProduct(item) },
+      ]
+    );
+  }
+
+  function deleteList() {
     Alert.alert(
       "Slett handleliste",
       "Er du sikker på at du vil slette denne handlelisten?",
@@ -73,10 +195,10 @@ export default function ShoppingListDetailScreen() {
               .from("shopping_lists")
               .delete()
               .eq("id", id)
-              .eq("owner_id", userId);
+              .eq("owner_id", userId ?? "");
 
             if (error) {
-              Alert.alert("Sletting feilet", error.message);
+              Alert.alert("Kunne ikke slette", error.message);
               return;
             }
 
@@ -84,20 +206,6 @@ export default function ShoppingListDetailScreen() {
           },
         },
       ]
-    );
-  };
-
-  if (!id) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.centerText}>Fant ikke ID for handlelisten.</Text>
-        <TouchableOpacity
-          style={styles.centerBtn}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.centerBtnText}>Tilbake</Text>
-        </TouchableOpacity>
-      </View>
     );
   }
 
@@ -112,12 +220,12 @@ export default function ShoppingListDetailScreen() {
           paddingRight: insets.right + 16,
         },
       ]}
+      keyboardShouldPersistTaps="handled"
     >
       <TouchableOpacity
         style={styles.backButton}
         activeOpacity={0.8}
         onPress={() => router.back()}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
         <Ionicons name="chevron-back" size={20} color="#1a1a1a" />
         <Text style={styles.backButtonText}>Tilbake</Text>
@@ -127,15 +235,77 @@ export default function ShoppingListDetailScreen() {
         {loading ? "Laster…" : listName || "Uten navn"}
       </Text>
 
-      {errorText ? (
-        <Text style={styles.errorText}>{errorText}</Text>
-      ) : null}
+      {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
 
       <View style={styles.card}>
-        <Text style={styles.cardText}>
-          Produktfunksjonen kommer senere. Foreløpig viser denne siden bare
-          navnet på handlelisten.
-        </Text>
+        <Text style={styles.sectionTitle}>Produkter</Text>
+        {items.length === 0 ? (
+          <Text style={styles.emptyText}>
+            {loading ? "Laster produkter…" : "Ingen produkter enda"}
+          </Text>
+        ) : (
+          items.map((item) => (
+            <View key={item.id} style={styles.productRow}>
+              <TouchableOpacity
+                style={styles.productInfo}
+                activeOpacity={0.8}
+                onPress={() => toggleProduct(item)}
+              >
+                <Text
+                  style={[
+                    styles.productName,
+                    !item.onList && styles.productDone,
+                  ]}
+                >
+                  {item.name}
+                </Text>
+                <Text style={styles.productMeta}>
+                  Antall: {item.quantity}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.productRemoveBtn}
+                activeOpacity={0.8}
+                onPress={() => confirmRemoveProduct(item)}
+              >
+                <Text style={styles.productRemoveText}>Fjern</Text>
+              </TouchableOpacity>
+            </View>
+          ))
+        )}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Legg til vare</Text>
+
+        <Text style={styles.label}>Produktnavn</Text>
+        <TextInput
+          placeholder="F.eks. Fiskekaker"
+          style={styles.input}
+          value={productName}
+          onChangeText={setProductName}
+        />
+
+        <Text style={styles.label}>Antall</Text>
+        <TextInput
+          placeholder="1"
+          keyboardType="numeric"
+          style={styles.input}
+          value={productQuantity}
+          onChangeText={setProductQuantity}
+        />
+
+        <TouchableOpacity
+          onPress={addProduct}
+          style={styles.primaryBtn}
+          activeOpacity={0.9}
+          disabled={saving}
+        >
+          <Text style={styles.primaryBtnText}>
+            {saving ? "Lagrer…" : "Legg til"}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <TouchableOpacity
@@ -175,9 +345,69 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: "#fff",
   },
-  cardText: {
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    marginBottom: 12,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 6,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#e5e5e5",
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  productRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+  },
+  productInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  productName: {
     fontSize: 16,
-    color: "#444",
+    fontWeight: "600",
+  },
+  productMeta: {
+    color: "#666",
+  },
+  productDone: {
+    textDecorationLine: "line-through",
+    color: "#999",
+  },
+  productRemoveBtn: {
+    borderWidth: 1,
+    borderColor: "#ffd9d9",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+  },
+  productRemoveText: {
+    color: "#b00020",
+    fontWeight: "700",
+  },
+  emptyText: {
+    color: "#666",
+  },
+  primaryBtn: {
+    backgroundColor: "#e6f0fa",
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 8,
+  },
+  primaryBtnText: {
+    fontWeight: "700",
   },
   deleteButton: {
     borderWidth: 1,

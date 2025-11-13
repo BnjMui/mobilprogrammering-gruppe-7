@@ -3,6 +3,7 @@ import { Shoppinglist } from "../../types/typesForLists";
 
 interface ListCardProps {
   list: Shoppinglist;
+  productCount?: number;
   onPress?: () => void;
   onDelete?: () => void;
   onRename?: () => void;
@@ -10,6 +11,7 @@ interface ListCardProps {
 
 const ListCard: React.FC<ListCardProps> = ({
   list,
+  productCount,
   onPress,
   onDelete,
   onRename,
@@ -33,7 +35,7 @@ const ListCard: React.FC<ListCardProps> = ({
       <View>
         <Text style={styles.title}>{list.name}</Text>
         <Text style={styles.meta}>
-          {list.products.length} produkter
+          {productCount ?? list.products.length} produkter
         </Text>
       </View>
 
