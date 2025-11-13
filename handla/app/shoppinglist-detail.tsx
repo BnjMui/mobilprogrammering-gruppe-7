@@ -15,6 +15,7 @@ import { useCallback, useState } from "react";
 
 import { useSupabaseUser } from "../hooks/useSupabaseUser";
 import { supabase } from "../services/auth/supabaseClient";
+import { addRecentListVisit } from "../services/storage/recentLists";
 
 type Item = {
   id: string;
