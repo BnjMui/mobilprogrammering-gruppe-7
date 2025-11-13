@@ -16,6 +16,7 @@ import { useCallback, useState } from "react";
 import { useSupabaseUser } from "../hooks/useSupabaseUser";
 import { supabase } from "../services/auth/supabaseClient";
 import { addRecentListVisit } from "../services/storage/recentLists";
+<<<<<<< HEAD
 
 type Item = {
   id: string;
@@ -23,6 +24,8 @@ type Item = {
   quantity: number;
   onList: boolean;
 };
+=======
+>>>>>>> Hjem-side
 
 export default function ShoppingListDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,6 +63,7 @@ export default function ShoppingListDetailScreen() {
         listError?.message ?? "Fant ikke handlelisten. Den kan være slettet."
       );
       setListName("");
+<<<<<<< HEAD
       setItems([]);
       setLoading(false);
       return;
@@ -76,6 +80,12 @@ export default function ShoppingListDetailScreen() {
     if (itemsError) {
       setErrorText(itemsError.message);
       setItems([]);
+=======
+    } else if (data) {
+      const name = data.name ?? "Uten navn";
+      setListName(name);
+      await addRecentListVisit({ id, name });
+>>>>>>> Hjem-side
     } else {
       const mapped =
         itemsData?.map((entry) => ({
