@@ -1,4 +1,13 @@
-import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View,} from "react-native";
+import {
+  Alert,
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import ListCard from "./ListCard";
@@ -40,29 +49,60 @@ export default function ListsScreen() {
     }
 
     try {
-    const { data, error } = await supabase
-      .from("shopping_lists")
-      .select("id, name, group_id, created_at, shopping_list_items(count)")
-      .eq("owner_id", userId)
-      .order("created_at", { ascending: false });
+      // lister jeg eier
+      const { data: owned, error: ownedError } = await supabase
+        .from("shopping_lists")
+        .select("id, name, group_id, created_at, shopping_list_items(count)")
+        .eq("owner_id", userId)
+        .order("created_at", { ascending: false });
 
-      if (error) {
-        setErrorText(error.message);
+      // finn grupper jeg er medlem av
+      const { data: memberGroups, error: memberError } = await supabase
+        .from("group_members")
+        .select("group_id")
+        .eq("user_id", userId);
+
+      if (ownedError || memberError) {
+        setErrorText(ownedError?.message ?? memberError?.message ?? "Kunne ikke hente handlelister.");
         setLists([]);
         return;
       }
 
-      const mapped =
-        data?.map((item) => ({
-          id: item.id,
-          name: item.name ?? "Uten navn",
-          products: [],
-          groupId: item.group_id ?? null,
-          createdAt: item.created_at
-            ? new Date(item.created_at).getTime()
-            : Date.now(),
-          productCount: item.shopping_list_items?.[0]?.count ?? 0,
-        })) ?? [];
+      const memberGroupIds = memberGroups?.map((g) => g.group_id).filter(Boolean) ?? [];
+
+      // lister som tilhører grupper jeg er medlem av
+      let memberLists: typeof owned = [];
+      if (memberGroupIds.length > 0) {
+        const { data, error } = await supabase
+          .from("shopping_lists")
+          .select("id, name, group_id, created_at, shopping_list_items(count)")
+          .in("group_id", memberGroupIds);
+
+        if (error) {
+          setErrorText(error.message);
+          setLists([]);
+          return;
+        }
+        memberLists = data ?? [];
+      }
+
+      const combined = [...(owned ?? []), ...memberLists];
+
+      const uniqueMap: Record<string, typeof combined[number]> = {};
+      combined.forEach((item) => {
+        if (item && !uniqueMap[item.id]) {
+          uniqueMap[item.id] = item;
+        }
+      });
+
+      const mapped = Object.values(uniqueMap).map((item) => ({
+        id: item.id,
+        name: item.name ?? "Uten navn",
+        products: [],
+        groupId: item.group_id ?? null,
+        createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(),
+        productCount: item.shopping_list_items?.[0]?.count ?? 0,
+      }));
 
       setLists(mapped);
     } catch (error) {

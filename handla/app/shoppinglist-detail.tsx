@@ -50,7 +50,6 @@ export default function ShoppingListDetailScreen() {
       .from("shopping_lists")
       .select("name")
       .eq("id", id)
-      .eq("owner_id", userId)
       .maybeSingle();
 
     if (listError || !listData) {

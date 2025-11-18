@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   ScrollView,
@@ -21,6 +21,8 @@ export default function CreateShoppingList() {
   const userId = useSupabaseUser();
 
   const [title, setTitle] = useState("");
+  const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   async function handleSubmit() {
     const trimmed = title.trim();
@@ -38,7 +40,7 @@ export default function CreateShoppingList() {
     const { error } = await supabase.from("shopping_lists").insert({
       name: trimmed,
       owner_id: userId,
-      group_id: null,
+      group_id: selectedGroupId,
     });
 
     if (error) {
@@ -48,6 +50,43 @@ export default function CreateShoppingList() {
 
     router.back();
   }
+
+  useEffect(() => {
+    async function loadGroups() {
+      if (!userId) return;
+
+      const { data: owned } = await supabase
+        .from("groups")
+        .select("id, name")
+        .eq("owner_id", userId);
+
+      const { data: member } = await supabase
+        .from("group_members")
+        .select("group:groups(id, name)")
+        .eq("user_id", userId);
+
+      const ownedGroups =
+        owned?.map((g: any) => ({
+          id: String(g.id),
+          name: g.name ?? "Uten navn",
+        })) ?? [];
+
+      const memberGroups =
+        member
+          ?.map((row: any) => row.group)
+          .filter((g: any) => g && typeof g.id === "string")
+          .map((g: any) => ({ id: g.id as string, name: g.name ?? "Uten navn" })) ?? [];
+
+      // fjern duplikater ved hjelp av Map
+      const unique = Array.from(
+        new Map([...ownedGroups, ...memberGroups].map((g) => [g.id, g])).values()
+      );
+
+      setGroups(unique);
+    }
+
+    loadGroups();
+  }, [userId]);
 
   return (
     <ScrollView
@@ -82,6 +121,31 @@ export default function CreateShoppingList() {
           value={title}
           onChangeText={setTitle}
         />
+
+        <Text style={styles.label}>Knytt til gruppe (valgfritt)</Text>
+        <View style={styles.groupList}>
+          <TouchableOpacity
+            style={[
+              styles.groupButton,
+              selectedGroupId === null && styles.groupButtonActive,
+            ]}
+            onPress={() => setSelectedGroupId(null)}
+          >
+            <Text>Ingen gruppe</Text>
+          </TouchableOpacity>
+          {groups.map((g) => (
+            <TouchableOpacity
+              key={g.id}
+              style={[
+                styles.groupButton,
+                selectedGroupId === g.id && styles.groupButtonActive,
+              ]}
+              onPress={() => setSelectedGroupId(g.id)}
+            >
+              <Text>{g.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
         <TouchableOpacity
           style={styles.primaryBtn}
@@ -124,6 +188,23 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: "#fff",
     gap: 12,
+  },
+  groupList: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  groupButton: {
+    borderWidth: 1,
+    borderColor: "#e5e5e5",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: "#fff",
+  },
+  groupButtonActive: {
+    borderColor: "#50a0ea",
+    backgroundColor: "#e6f3ff",
   },
   label: {
     fontSize: 14,

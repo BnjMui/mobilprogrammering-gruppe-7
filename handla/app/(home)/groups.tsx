@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -20,7 +20,6 @@ type Group = {
   createdAt: number;
 };
 
-// Hukommelsen til komponenten
 export default function GroupsScreen() {
   const userId = useSupabaseUser();
   const [groups, setGroups] = useState<Group[]>([]);
@@ -29,7 +28,6 @@ export default function GroupsScreen() {
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState("");
 
-  // Redigering
   const [showEdit, setShowEdit] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -44,43 +42,57 @@ export default function GroupsScreen() {
     setLoading(true);
     setErrorText("");
 
-    const { data, error } = await supabase
+    const { data: owned, error: ownedError } = await supabase
       .from("groups")
       .select("id, name, created_at")
       .eq("owner_id", userId)
       .order("created_at", { ascending: false });
 
-    if (error) {
-      setErrorText(error.message);
+    const { data: memberships, error: memberError } = await supabase
+      .from("group_members")
+      .select("group:groups(id, name, created_at)")
+      .eq("user_id", userId);
+
+    if (ownedError || memberError) {
+      setErrorText(ownedError?.message ?? memberError?.message ?? "Kunne ikke hente grupper.");
       setGroups([]);
       setLoading(false);
       return;
     }
 
-    const mapped =
-      data?.map((g) => ({
-        id: g.id,
-        name: g.name,
-        createdAt: g.created_at ? new Date(g.created_at).getTime() : Date.now(),
-      })) ?? [];
+    const memberGroups =
+      memberships
+        ?.map((row) => row.group)
+        .filter((g): g is { id: string; name: string | null; created_at: string | null } => Boolean(g)) ?? [];
+
+    const combined = [...(owned ?? []), ...memberGroups];
+
+    const uniqueMap: Record<string, { id: string; name: string | null; created_at: string | null }> = {};
+    combined.forEach((g) => {
+      if (g && !uniqueMap[g.id]) {
+        uniqueMap[g.id] = g;
+      }
+    });
+
+    const mapped = Object.values(uniqueMap).map((g) => ({
+      id: g.id,
+      name: g.name ?? "Uten navn",
+      createdAt: g.created_at ? new Date(g.created_at).getTime() : Date.now(),
+    }));
 
     setGroups(mapped);
     setLoading(false);
   }
 
-  // Laster fra Supabase ved oppstart
   useEffect(() => {
     loadGroups();
   }, [userId]);
 
-  // Opprettelse av gruppe
   const createGroup = async () => {
     const name = newName.trim();
     if (!name || !userId) return;
 
-    const { error } = await supabase
-      .from("groups")
-      .insert({ name, owner_id: userId });
+    const { error } = await supabase.from("groups").insert({ name, owner_id: userId });
 
     if (error) {
       setErrorText(error.message);
@@ -92,7 +104,6 @@ export default function GroupsScreen() {
     await loadGroups();
   };
 
-// Sletting av gruppe
   const deleteGroup = (id: string, name: string) => {
     Alert.alert("Slett gruppe", `Er du sikker på at du vil slette gruppen ${name}? Den vil ikke kunne gjennopprettes.`, [
       { text: "Avbryt", style: "cancel" },
@@ -102,11 +113,7 @@ export default function GroupsScreen() {
         onPress: async () => {
           if (!userId) return;
 
-          const { error } = await supabase
-            .from("groups")
-            .delete()
-            .eq("id", id)
-            .eq("owner_id", userId);
+          const { error } = await supabase.from("groups").delete().eq("id", id).eq("owner_id", userId);
 
           if (error) {
             setErrorText(error.message);
@@ -119,7 +126,6 @@ export default function GroupsScreen() {
     ]);
   };
 
-  // Åpne redigering
   const openEdit = (group: Group) => {
     setEditingId(group.id);
     setEditName(group.name);
@@ -128,7 +134,6 @@ export default function GroupsScreen() {
     setInviteMessage("");
   };
 
-  // Lagre nytt navn
   const saveRename = async () => {
     const name = editName.trim();
     if (!name || !editingId || !userId) return;
@@ -150,7 +155,6 @@ export default function GroupsScreen() {
     await loadGroups();
   };
 
-  // Slett fra redigeringsmodal
   const deleteFromEdit = () => {
     if (!editingId) return;
     const g = groups.find((x) => x.id === editingId);
@@ -231,31 +235,22 @@ export default function GroupsScreen() {
     }
   };
 
+  const renderItem = ({ item }: { item: Group }) => (
+    <TouchableOpacity activeOpacity={0.8} onPress={() => openEdit(item)} style={styles.card}>
+      <Text style={styles.cardTitle}>{item.name}</Text>
 
-// Vising av gruppene (UI)
-const renderItem = ({ item }: { item: Group }) => (
-  <TouchableOpacity activeOpacity={0.8} onPress={() => openEdit(item)} style={styles.card}>
-    <Text style={styles.cardTitle}>{item.name}</Text>
-
-    <View style={styles.cardActions}>
-      <TouchableOpacity
-        style={styles.deleteBtn}
-        onPress={() => deleteGroup(item.id, item.name)}
-      >
-        <Text style={styles.deleteBtnText}>🗑️ Slett</Text>
-      </TouchableOpacity>
-    </View>
-  </TouchableOpacity>
-);
-
-
-// Oppbygging/popup for opprettelse av ny gruppe
+      <View style={styles.cardActions}>
+        <TouchableOpacity style={styles.deleteBtn} onPress={() => deleteGroup(item.id, item.name)}>
+          <Text style={styles.deleteBtnText}>🗑️ Slett</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Grupper</Text>
 
-      
       {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
 
       {loading ? (
@@ -265,45 +260,32 @@ const renderItem = ({ item }: { item: Group }) => (
           data={groups}
           keyExtractor={(g) => g.id}
           renderItem={renderItem}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>Ingen grupper enda</Text>
-          }
+          ListEmptyComponent={<Text style={styles.emptyText}>Ingen grupper enda</Text>}
           contentContainerStyle={{ paddingBottom: 16 }}
         />
       )}
 
-    <TouchableOpacity
-      style={styles.createButton}
-      onPress={() => setShowCreate(true)}
-    >
-      <Text style={styles.createButtonText}>Opprett gruppe</Text>
-    </TouchableOpacity>
+      <TouchableOpacity style={styles.createButton} onPress={() => setShowCreate(true)}>
+        <Text style={styles.createButtonText}>Opprett gruppe</Text>
+      </TouchableOpacity>
 
-    <Modal visible={showCreate} transparent animationType="slide">
-      <View style={styles.modalWrap}>
-        <View style={styles.modalCard}>
-          <TextInput 
-          value ={newName} 
-          onChangeText={setNewName} 
-          placeholder="Gruppenavn" 
-          style={styles.input}
-        />
+      <Modal visible={showCreate} transparent animationType="slide">
+        <View style={styles.modalWrap}>
+          <View style={styles.modalCard}>
+            <TextInput value={newName} onChangeText={setNewName} placeholder="Gruppenavn" style={styles.input} />
 
-        <TouchableOpacity onPress={createGroup} style={styles.primaryBtn}>
-          <Text style={{ fontWeight: "700" }}>Opprett</Text>
-        </TouchableOpacity>
+            <TouchableOpacity onPress={createGroup} style={styles.primaryBtn}>
+              <Text style={{ fontWeight: "700" }}>Opprett</Text>
+            </TouchableOpacity>
 
-
-        <TouchableOpacity onPress={() => setShowCreate(false)} style={styles.secondaryBtn}> 
-          <Text>Avbryt</Text>
-
-        </TouchableOpacity>
-
+            <TouchableOpacity onPress={() => setShowCreate(false)} style={styles.secondaryBtn}>
+              <Text>Avbryt</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
 
-          <Modal visible={showEdit} transparent animationType="slide" onRequestClose={() => setShowEdit(false)}>
+      <Modal visible={showEdit} transparent animationType="slide" onRequestClose={() => setShowEdit(false)}>
         <View style={styles.modalWrap}>
           <View style={styles.modalCard}>
             <Text style={{ fontSize: 18, fontWeight: "700", marginBottom: 12 }}>Rediger gruppe</Text>
@@ -341,9 +323,7 @@ const renderItem = ({ item }: { item: Group }) => (
               <TouchableOpacity onPress={inviteMember} style={styles.primaryBtn}>
                 <Text style={{ fontWeight: "700" }}>Send invitasjon</Text>
               </TouchableOpacity>
-              {inviteMessage ? (
-                <Text style={styles.inviteMessage}>{inviteMessage}</Text>
-              ) : null}
+              {inviteMessage ? <Text style={styles.inviteMessage}>{inviteMessage}</Text> : null}
             </View>
           </View>
         </View>
