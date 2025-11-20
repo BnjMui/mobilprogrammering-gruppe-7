@@ -53,21 +53,33 @@ export default function ListsScreen() {
         .select("group_id")
         .eq("user_id", userId);
 
-      if (ownedError || memberError) {
-        setErrorText(ownedError?.message ?? memberError?.message ?? "Kunne ikke hente handlelister.");
+      const { data: ownedGroupRows, error: ownedGroupsError } = await supabase
+        .from("groups")
+        .select("id")
+        .eq("owner_id", userId);
+
+      if (ownedError || memberError || ownedGroupsError) {
+        setErrorText(
+          ownedError?.message ??
+            memberError?.message ??
+            ownedGroupsError?.message ??
+            "Kunne ikke hente handlelister."
+        );
         setLists([]);
         return;
       }
 
       const memberGroupIds = memberGroups?.map((g) => g.group_id).filter(Boolean) ?? [];
+      const ownerGroupIds = ownedGroupRows?.map((g) => g.id).filter(Boolean) ?? [];
+      const groupIds = Array.from(new Set([...memberGroupIds, ...ownerGroupIds]));
 
       // lister som tilhører grupper jeg er medlem av
       let memberLists: typeof owned = [];
-      if (memberGroupIds.length > 0) {
+      if (groupIds.length > 0) {
         const { data, error } = await supabase
           .from("shopping_lists")
           .select("id, name, group_id, created_at, shopping_list_items(count)")
-          .in("group_id", memberGroupIds);
+          .in("group_id", groupIds);
 
         if (error) {
           setErrorText(error.message);
