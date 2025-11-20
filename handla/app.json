@@ -25,7 +25,8 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.erlendpv.handla"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,7 +38,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "e1b6e032-b004-48a5-bd59-39ac2e65a705"
+        "projectId": "8fec1e66-e8d6-44d4-b588-490055acdb48"
       }
     }
   }
