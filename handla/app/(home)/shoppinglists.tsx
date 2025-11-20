@@ -2,8 +2,6 @@ import { StyleSheet, Text, View } from "react-native";
 import ListsScreen from "../../components/lists/ListsScreen";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Fremtidig: erstatt denne plassholder-siden med en FlatList som henter lister fra API.
-
 export default function ShoppingListsScreen() {
 
   return (

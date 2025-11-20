@@ -1,7 +1,6 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import SearchBar from "../../components/lists/SearchBar";
 import { useRouter } from "expo-router";
-import RecentLists from "../../components/lists/RecentLists";
 import Dashboard from "../../components/Dashboard";
 import VarerPaTilbud from "../../components/VarerPaTilbud";
 
@@ -14,7 +13,6 @@ export default function App() {
         showsVerticalScrollIndicator={false}
       >
         <Dashboard />
-        <RecentLists />
         <SearchBar
           placeholder="Søk etter produkter"
           onPress={() => router.push("productListScreen")}

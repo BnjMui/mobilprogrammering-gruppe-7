@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-
 import ProductCard from "./ProductCard";
 import { ProductResource } from "../types/openAPI-types/kassalapp.types";
 import { getProducts } from "../services/API/kassalapp-api";

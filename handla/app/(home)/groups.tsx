@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  FlatList,
-  Modal,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity,View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { useSupabaseUser } from "../../hooks/useSupabaseUser";
 import { supabase } from "../../services/auth/supabaseClient";
 

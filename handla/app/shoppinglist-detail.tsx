@@ -1,17 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  Alert,
-  Keyboard,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import SearchBar from "../components/lists/SearchBar";
+import { ProductResource } from "../types/openAPI-types/kassalapp.types";
+import { getProducts } from "../services/API/kassalapp-api";
 
 import { useSupabaseUser } from "../hooks/useSupabaseUser";
 import { supabase } from "../services/auth/supabaseClient";
@@ -36,6 +30,10 @@ export default function ShoppingListDetailScreen() {
   const [productName, setProductName] = useState("");
   const [productQuantity, setProductQuantity] = useState("1");
   const [saving, setSaving] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [suggestions, setSuggestions] = useState<ProductResource[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
 
   const refreshList = useCallback(async () => {
     if (!id || !userId) {
@@ -137,6 +135,46 @@ export default function ShoppingListDetailScreen() {
     Keyboard.dismiss();
     refreshList();
   }
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim().toLowerCase()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    let mounted = true;
+    if (!debouncedSearch) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+
+    const fetch = async () => {
+      setSuggestionsLoading(true);
+      try {
+        const results = await getProducts(1, 50);
+        if (!mounted) return;
+        const q = debouncedSearch;
+        const filtered = (results ?? []).filter((p) => {
+          const name = (p.name || "").toLowerCase();
+          const brand = (p.brand || "").toLowerCase();
+          return name.includes(q) || brand.includes(q);
+        });
+        setSuggestions(filtered);
+      } catch (e) {
+        console.warn("Failed to fetch suggestions", e);
+        if (mounted) setSuggestions([]);
+      } finally {
+        if (mounted) setSuggestionsLoading(false);
+      }
+    };
+
+    fetch();
+
+    return () => {
+      mounted = false;
+    };
+  }, [debouncedSearch]);
 
   async function toggleProduct(item: Item) {
     if (!userId) return;
@@ -278,12 +316,30 @@ export default function ShoppingListDetailScreen() {
         <Text style={styles.sectionTitle}>Legg til vare</Text>
 
         <Text style={styles.label}>Produktnavn</Text>
-        <TextInput
-          placeholder="F.eks. Fiskekaker"
-          style={styles.input}
-          value={productName}
-          onChangeText={setProductName}
-        />
+        <SearchBar value={searchTerm || productName} onChangeText={(text) => { setSearchTerm(text); setProductName(text); }} placeholder="Søk produkter eller skriv navn" />
+
+        {suggestionsLoading ? (
+          <Text style={{ marginTop: 8, color: '#666' }}>Laster forslag…</Text>
+        ) : suggestions.length > 0 ? (
+          <View style={styles.suggestionList}>
+            {suggestions.map((p) => (
+              <TouchableOpacity
+                key={p.id}
+                style={styles.suggestionItem}
+                activeOpacity={0.8}
+                onPress={() => {
+                  const name = p.name ?? "";
+                  setProductName(name);
+                  setSearchTerm("");
+                  setSuggestions([]);
+                }}
+              >
+                <Text style={styles.suggestionText}>{p.name}{p.brand ? ` — ${p.brand}` : ''}</Text>
+                {p.current_price ? <Text style={styles.suggestionMeta}>{p.current_price} kr</Text> : null}
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
 
         <Text style={styles.label}>Antall</Text>
         <TextInput
@@ -446,5 +502,28 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: "#b00020",
+  },
+  suggestionList: {
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: "#e5e5e5",
+    borderRadius: 8,
+    backgroundColor: "#fff",
+    paddingVertical: 4,
+  },
+  suggestionItem: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
+  },
+  suggestionText: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  suggestionMeta: {
+    marginTop: 4,
+    color: "#666",
+    fontSize: 12,
   },
 });
