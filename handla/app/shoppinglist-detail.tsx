@@ -316,7 +316,7 @@ export default function ShoppingListDetailScreen() {
         <Text style={styles.sectionTitle}>Legg til vare</Text>
 
         <Text style={styles.label}>Produktnavn</Text>
-        <SearchBar value={searchTerm || productName} onChangeText={(text) => { setSearchTerm(text); setProductName(text); }} placeholder="Søk produkter eller skriv navn" />
+        <SearchBar value={searchTerm || productName} onChangeText={setSearchTerm} placeholder="Søk produkter eller skriv navn" />
 
         {suggestionsLoading ? (
           <Text style={{ marginTop: 8, color: '#666' }}>Laster forslag…</Text>

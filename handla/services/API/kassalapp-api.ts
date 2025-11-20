@@ -14,7 +14,7 @@ export const getProducts = async (
     params.set("per_page", String(perPage));
     if (q) params.set("q", q);
 
-    console.log("Henter fra kassalappen-API");
+    // debug log removed
 
     const response = await fetch(`${url}?${params.toString()}`, {
       headers: {

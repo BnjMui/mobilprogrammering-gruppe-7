@@ -51,9 +51,12 @@ export default function GroupsScreen() {
     }
 
     const memberGroups =
-      memberships
-        ?.map((row) => row.group)
-        .filter((g): g is { id: string; name: string | null; created_at: string | null } => Boolean(g)) ?? [];
+      (memberships
+        ?.map((row: any) => row.group)
+        .filter(
+          (g): g is { id: string; name: string | null; created_at: string | null } =>
+            Boolean(g) && typeof g.id === "string"
+        ) ?? []);
 
     const combined = [...(owned ?? []), ...memberGroups];
 
