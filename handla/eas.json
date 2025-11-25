@@ -9,7 +9,15 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ioaieecjtgdwcbembhiz.supabase.co/",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvYWllZWNqdGdkd2NiZW1iaGl6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE1NTI0MzIsImV4cCI6MjA3NzEyODQzMn0.KR8ZU691ypsOzJ9O80ZVCSJd6zZJ2ANBNu6KF_UvU0c",
+        "EXPO_PUBLIC_KASSALAPP_KEY": "mxkuAAPynP0Svw5OfupfIVtXSK3ppmBkEmtKRe1v"
+      }
     },
     "production": {
       "autoIncrement": true
